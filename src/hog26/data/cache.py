@@ -37,7 +37,8 @@ def record(env: E.Env, rep: Replay, deals: list[list[str]], side: int) -> tuple[
     """(sequence or None, why it ended, share of the recorded plays made)."""
     from hog26.obs import Packer
     pack = Packer(env.env.obs_builder)
-    obs, _ = env.reset(E.Matchup(_side(rep, 0, deals[0]), _side(rep, 1, deals[1]), shuffle=0), 1)
+    obs, _ = env.reset(E.Matchup(_side(rep, 0, deals[0]), _side(rep, 1, deals[1]), shuffle=0), 1,
+                       blind=(("red", "blue")[side],))
     queue = [[e for e in rep.events if e.side == s] for s in (0, 1)]
     total, tried, why = max(1, len(rep.events)), [0, 0], "end"
     steps, acts = [], []

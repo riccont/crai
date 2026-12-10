@@ -106,7 +106,9 @@ class _Slot:
         if ep is None:
             return
         sides = (ep.agent, ep.opponent) if ep.agent_team == 0 else (ep.opponent, ep.agent)
-        obs, _ = self.env.reset(E.Matchup(*sides, shuffle=0 if ep.script else 1), ep.seed)
+        unread = ep.script is not None and ep.then_net is None              # a ghost to the end needs no inputs
+        obs, _ = self.env.reset(E.Matchup(*sides, shuffle=0 if ep.script else 1), ep.seed,
+                                blind=(SIDES[1 - ep.agent_team],) if unread else ())
         self.ghost = Ghost(ep.script, self.env.ids, self.env.delay) if ep.script else None
         self.who = (SIDES[ep.agent_team], SIDES[1 - ep.agent_team])
         self.v["net"][self.i] = ep.net

@@ -105,7 +105,8 @@ class Env:
     def num_cards(self) -> int:
         return len(self.ids)
 
-    def reset(self, matchup: Matchup, seed: int):
+    def reset(self, matchup: Matchup, seed: int, blind: tuple[str, ...] = ()):
+        """``blind``: sides ("blue", "red") nobody reads this battle. They only get the action mask, which is quicker."""
         self.mutator.next = matchup
         sides = (matchup.blue, matchup.red)
         self.env.engine.tower_troops = [s.tower_troop for s in sides]
@@ -115,7 +116,7 @@ class Env:
         held = tuple(self.env.engine.command_delay_ticks)
         if held != (self.delay, self.delay):
             raise RuntimeError(f"engine holds delay {held}, not {self.delay}")
-        return self.env.reset(seed=int(seed))
+        return self.env.reset(seed=int(seed), options={"mask_only": list(blind)} if blind else None)
 
 
 def make(cfg: dict | None = None, delay: int | None = None, reward: Callable | None = None) -> Env:
