@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/logo.svg" width="200" alt="CRAI logo: a crown drawn as a small network">
+  <img src="docs/assets/logo.png" width="260" alt="CRAI logo: golden letters on a blue shield, with a crown and crossed hammers">
 </p>
 <h1 align="center">CRAI</h1>
 <p align="center"><strong>One deck, learned from real matches and sharpened in self-play.</strong></p>
