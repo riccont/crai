@@ -125,12 +125,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--smoke", action="store_true", help="a few games and steps, end to end")
     ap.add_argument("--config", default="il", help="configs/<name>.yaml")
+    ap.add_argument("--resume", action="store_true", help="go on from the last saved state (runs/<config>/state.pt)")
+    ap.add_argument("--stop-after", type=int, help="save the state and stop after this many steps")
     ap.add_argument("--out", default=str(compat.ROOT / "checkpoints"))
     a = ap.parse_args()
     cfg = yaml.safe_load(open(compat.ROOT / "configs" / f"{a.config}.yaml", encoding="utf-8"))
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     torch.manual_seed(cfg["seed"])
-    rng = random.Random(cfg["seed"])
     if a.smoke:
         cfg |= {"games": 4, "stages": [{"sets": [cfg["test"]], "epochs": 1}]}
     env = E.make()
@@ -147,14 +148,40 @@ def main() -> None:
           f"{ {k: (len(x), len(y)) for k, (x, y) in split.items()} } (train, held out)", flush=True)
     opt = torch.optim.AdamW(net.parameters(), cfg["lr"], weight_decay=cfg["weight_decay"])
     log, best, out = [], None, Path(a.out)
-    epochs, done = sum(s["epochs"] for s in cfg["stages"]), 0
+    state = compat.ROOT / "runs" / (a.config + ("-smoke" if a.smoke else "")) / "state.pt"
+    state.parent.mkdir(parents=True, exist_ok=True)
+    epochs, done, steps, saved, old = sum(s["epochs"] for s in cfg["stages"]), 0, 0, time.time(), None
+    if a.resume and state.exists():
+        old = torch.load(state, map_location=dev, weights_only=False)
+        if old["config"] != cfg or old["files"] != {k: [len(x), len(y)] for k, (x, y) in split.items()}:
+            raise SystemExit(f"{state} was made with other settings or data: train without --resume")
+        net.load_state_dict(old["model"])
+        opt.load_state_dict(old["opt"])
+        log, best = old["log"], old["best"]
+        print(f"going on from epoch {old['done'] + 1}, step {old['n']}", flush=True)
+
+    def keep(n, tot, h) -> None:
+        tmp = state.with_suffix(".tmp")
+        torch.save({"model": net.state_dict(), "opt": opt.state_dict(), "log": log, "best": best, "done": done, "n": n,
+                    "tot": tot, "h": h, "config": cfg,
+                    "files": {k: [len(x), len(y)] for k, (x, y) in split.items()}}, tmp)
+        tmp.replace(state)
     for stage in cfg["stages"]:
         files = [f for s in stage["sets"] for f in split[s][0]]
         for _ in range(stage["epochs"]):
-            t0, n, tot, h = time.time(), 0, np.zeros(2), None
+            if old and done < old["done"]:
+                done += 1
+                continue
+            t0, n, tot, h, skip = time.time(), 0, np.zeros(2), None, 0
+            if old:
+                skip, tot, h, old = old["n"], old["tot"], old["h"], None
+            rng = random.Random(f"{cfg['seed']}-{done}")           # an epoch's order depends on nothing before it
             for g in opt.param_groups:
                 g["lr"] = cfg["lr"] * (1 - 0.9 * done / max(1, epochs - 1))
             for b, start in windows(files, cfg["games"], cfg["window"], none_card, rng, cfg["early_off"]):
+                if n < skip:                                       # already learned before the stop
+                    n, t0 = n + 1, time.time()
+                    continue
                 pl, vl, h, *_ = step(net, b, h, start, dev, cfg["loss_weight"])
                 opt.zero_grad(set_to_none=True)
                 (pl + cfg["value_coef"] * vl).backward()
@@ -162,9 +189,16 @@ def main() -> None:
                 opt.step()
                 n += 1
                 tot += pl.item(), vl.item()
+                steps += 1
+                if time.time() - saved > 300 or steps == a.stop_after:
+                    keep(n, tot, h)
+                    saved = time.time()
+                if steps == a.stop_after:
+                    print(f"stopped in epoch {done + 1} at step {n}", flush=True)
+                    return
                 if n % 200 == 0:
                     print(f"  epoch {done + 1} step {n} loss {tot[0] / n:.4f} value {tot[1] / n:.3f} "
-                          f"{n * cfg['games'] * cfg['window'] / (time.time() - t0):.0f} decisions/s", flush=True)
+                          f"{(n - skip) * cfg['games'] * cfg['window'] / (time.time() - t0):.0f} decisions/s", flush=True)
             done += 1
             r = {"epoch": done, "sets": stage["sets"], "train_nll": tot[0] / max(n, 1), **evaluate(net, test, cfg, dev, none_card),
                  "without_early": evaluate(net, test, cfg, dev, none_card, 1.0),
@@ -176,6 +210,7 @@ def main() -> None:
                 stamp = {**checkpoint.engine_info(), **env.stamp}
                 path = checkpoint.save(out, cfg["family"], cfg["deck"], 0, net, stamp, {"kind": "imitation", "config": cfg, "log": log})
                 print("saved", path, flush=True)
+            keep(0, np.zeros(2), None)
 
 
 if __name__ == "__main__":
