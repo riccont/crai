@@ -9,10 +9,12 @@ One compressed file per game side under ``data/cache/<set>/``; ``report.json`` h
 """
 from __future__ import annotations
 
+import gc
 import gzip
 import json
 import random
-from collections import Counter
+import zipfile
+from collections import Counter, deque
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -21,9 +23,11 @@ import numpy as np
 from hog26 import compat
 from hog26 import env as E
 from hog26.data.unified import ABILITY, Replay
+from hog26.quick import Bulk
 
 RETRY, MIN_DONE = 4, 0.5
-TRIM = ("ent", "spell", "shot", "event", "waiting", "foe", "deck")          # padded groups: stored at the game's own longest
+NAMES = ("blue", "red")
+PER_JOB, LEVEL = 8, 1
 _env = None
 
 
@@ -33,21 +37,22 @@ def _side(rep: Replay, s: int, deal: list[str]) -> E.Side:
                   rep.tower_levels[s] or 16, rep.tower_troops[s])
 
 
-def record(env: E.Env, rep: Replay, deals: list[list[str]], side: int) -> tuple[dict | None, str, float]:
-    """(sequence or None, why it ended, share of the recorded plays made)."""
-    from hog26.obs import Packer
-    pack = Packer(env.env.obs_builder)
+def record(env: E.Env, rep: Replay, deals: list[list[str]], sides: tuple[int, ...]) -> tuple[dict, str, float]:
+    """One battle, seen from each of ``sides``: ({side: sequence or None}, why it ended, share of the recorded plays made).
+    ``env`` is a quick one (``hog26.env.make``)."""
+    masks = env.env.action_parser
+    masks.idle = frozenset({0, 1} - set(sides))                    # nobody reads the other side: no inputs, no legal moves
     obs, _ = env.reset(E.Matchup(_side(rep, 0, deals[0]), _side(rep, 1, deals[1]), shuffle=0), 1,
-                       blind=(("red", "blue")[side],))
-    queue = [[e for e in rep.events if e.side == s] for s in (0, 1)]
+                       blind=tuple(NAMES[s] for s in masks.idle))
+    queue = [deque(e for e in rep.events if e.side == s) for s in (0, 1)]
     total, tried, why = max(1, len(rep.events)), [0, 0], "end"
-    steps, acts = [], []
+    steps, acts = {s: [] for s in sides}, ([], [])
     while env.env.agents and why == "end":
         st, act = env.env.battle_state, [0, 0]
-        for s, name in enumerate(("blue", "red")):
+        for s in (0, 1):
             if not queue[s] or queue[s][0].tick - env.delay - 1 > st.tick + 2:
                 continue
-            ev, mask, a = queue[s][0], obs[name]["action_mask"], None
+            ev, mask, a = queue[s][0], masks.legal(st, s), None
             if ev.kind == ABILITY:
                 rows = st.players[s].abilities
                 ks = [k for k, r in enumerate(rows) if (r[3] == env.ids[ev.card] if ev.card else
@@ -57,47 +62,95 @@ def record(env: E.Env, rep: Replay, deals: list[list[str]], side: int) -> tuple[
                 a = E.encode(st.players[s].hand.index(env.ids[ev.card]), *E.tile_of(ev.x, ev.y, s))
             if a is not None and mask[a]:
                 act[s], tried[s] = a, 0
-                queue[s].pop(0)
+                queue[s].popleft()
             else:
                 tried[s] += 1
                 if tried[s] > RETRY:
                     why = f"{'ability' if ev.kind == ABILITY else 'play'} refused"
         if why != "end":
             break
-        steps.append(pack(obs[("blue", "red")[side]]))
-        acts.append(act[side])
+        for s in sides:
+            steps[s].append(obs[NAMES[s]])
+            acts[s].append(act[s])
         obs, *_ = env.env.step({"blue": act[0], "red": act[1]})
-    done = 1 - sum(map(len, queue)) / total
-    if done < MIN_DONE or not any(acts):
-        return None, why, done
-    out = {k: np.stack([s[k] for s in steps]) for k in steps[0]}
-    for g in TRIM:
-        m = max(1, int((out[g][..., 0] != 0).sum(1).max()))
-        for k in [k for k in out if k == g or k.startswith(g + "_")]:
-            out[k] = out[k][:, :m]
-    out["action"] = np.array(acts, np.int16)
+    done, out = 1 - sum(map(len, queue)) / total, {}
+    for s in sides:
+        out[s] = None
+        if done >= MIN_DONE and any(acts[s]):
+            out[s] = Bulk(env.env.obs_builder).many(steps[s], trim=True)
+            out[s]["action"] = np.array(acts[s], np.int16)
     return out, why, done
 
 
-def _job(a: tuple[dict, str]) -> tuple[str, int, int]:
-    global _env
-    row, out_dir = a
-    path = Path(out_dir) / f"{row['hash']}-{row['side']}.npz"
-    if path.exists():
-        return "cached", 0, 0
-    _env = _env or E.make()
-    with gzip.open(row["file"], "rt", encoding="utf-8") as fh:
-        rep = Replay.from_json(next(t for i, t in enumerate(fh) if i == row["line"]))
-    deals = [row["deal"], row["opponent_deal"]][:: 1 if row["side"] == 0 else -1]
-    seq, why, done = record(_env, rep, deals, row["side"])
-    if seq is None:
-        return f"dropped: {why}", 0, 0
-    mine, theirs = rep.crowns[row["side"]], rep.crowns[1 - row["side"]]
-    seq["meta"] = np.array([np.sign(mine - theirs), row["weight"], row["split"] == "eval", done], np.float32)
+def _save(path: Path, arrays: dict) -> None:
+    """An .npz like numpy's, compressed lightly: three times as quick to write, and as quick to read."""
     tmp = path.with_suffix(".tmp.npz")
-    np.savez_compressed(tmp, **seq)
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=LEVEL) as z:
+        for k, a in arrays.items():
+            with z.open(f"{k}.npy", "w") as f:
+                np.lib.format.write_array(f, a, allow_pickle=False)
     tmp.replace(path)
-    return "complete" if why == "end" else f"cut short: {why}", len(seq["action"]), int((seq["action"] > 0).sum())
+
+
+def _start() -> None:
+    global _env
+    compat.full_speed(helper=True)
+    _env = E.make(quick=True, reward=E.NoReward())
+    gc.freeze()                                                    # the card tables never go away: do not look at them again
+    gc.set_threshold(50_000, 20, 100)
+
+
+def _job(a: tuple[str, list[list[dict]], str]) -> list[tuple[str, int, int]]:
+    """Some matches of one source file; each is a list of its wanted sides."""
+    file, matches, out_dir = a
+    want, done = {m[0]["line"]: m for m in matches}, []
+    with gzip.open(file, "rt", encoding="utf-8") as fh:
+        for i, text in enumerate(fh):
+            if i in want:
+                done += _match(Replay.from_json(text), want.pop(i), Path(out_dir))
+            if not want:
+                break
+    return done
+
+
+def _match(rep: Replay, rows: list[dict], out_dir: Path) -> list[tuple[str, int, int]]:
+    deals = [rows[0]["deal"], rows[0]["opponent_deal"]][:: 1 if rows[0]["side"] == 0 else -1]
+    seqs, why, share = record(_env, rep, deals, tuple(r["side"] for r in rows))
+    out = []
+    for row in rows:
+        s = row["side"]
+        seq = seqs[s]
+        if seq is None:
+            out.append((f"dropped: {why}", 0, 0))
+            continue
+        seq["meta"] = np.array([np.sign(rep.crowns[s] - rep.crowns[1 - s]), row["weight"], row["split"] == "eval", share],
+                               np.float32)
+        _save(out_dir / f"{row['hash']}-{s}.npz", seq)
+        out.append(("complete" if why == "end" else f"cut short: {why}", len(seq["action"]), int((seq["action"] > 0).sum())))
+    return out
+
+
+def jobs(rows: list[dict], out: Path) -> list[tuple[str, list[list[dict]], str]]:
+    """Work of about equal size: both sides of a match together when they were dealt alike, matches of one file together."""
+    matches: dict[tuple, list[dict]] = {}
+    for r in rows:
+        blue_first = (r["deal"], r["opponent_deal"])[:: 1 if r["side"] == 0 else -1]
+        matches.setdefault((r["file"], r["line"], json.dumps(blue_first)), []).append(r)
+    files: dict[str, list] = {}
+    for (file, line, _), m in sorted(matches.items(), key=lambda x: x[0]):
+        files.setdefault(file, []).append(m)
+    work = []
+    for file, ms in files.items():
+        while ms:                                                  # a line is in a job once: it is read once
+            lines, part, rest = set(), [], []
+            for m in ms:
+                fits = len(part) < PER_JOB and m[0]["line"] not in lines
+                (part if fits else rest).append(m)
+                lines.add(m[0]["line"])
+            work.append((file, part, str(out)))
+            ms = rest
+    random.Random(0).shuffle(work)
+    return work
 
 
 def build(data_dir: Path, name: str, workers: int = 10, limit: int | None = None) -> dict:
@@ -106,11 +159,14 @@ def build(data_dir: Path, name: str, workers: int = 10, limit: int | None = None
     random.Random(0).shuffle(rows)
     out = data_dir / "cache" / name
     out.mkdir(parents=True, exist_ok=True)
-    c, steps, plays = Counter(), 0, 0
-    with ProcessPoolExecutor(workers) as pool:
-        for why, n, p in pool.map(_job, [(r, str(out)) for r in rows[:limit]], chunksize=4):
-            c[why] += 1
-            steps, plays = steps + n, plays + p
-    rep = {"set": name, "games": dict(c), "decisions": steps, "plays": plays, "engine": compat.pins()}
+    have = {p.name for p in out.glob("*.npz")}
+    todo = [r for r in rows[:limit] if f"{r['hash']}-{r['side']}.npz" not in have]
+    c, steps, plays = Counter({"cached": len(rows[:limit]) - len(todo)}), 0, 0
+    with ProcessPoolExecutor(workers, initializer=_start) as pool:
+        for part in pool.map(_job, jobs(todo, out)):
+            for why, n, p in part:
+                c[why] += 1
+                steps, plays = steps + n, plays + p
+    rep = {"set": name, "games": {k: v for k, v in c.items() if v}, "decisions": steps, "plays": plays, "engine": compat.pins()}
     (out / "report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
     return rep

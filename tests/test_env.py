@@ -74,7 +74,7 @@ def test_nothing_is_dropped_and_rows_line_up(env):
     shots = events = 0
     for obs, st in play(env, E.Matchup(HOG, HOG), 3):
         for o in obs.values():
-            n = int(o["units"][:, 0].sum())
+            n = int(o["entities"][:, 0].sum())
             assert n == len(st.entities) and (o["entity_ids"][:n, 0] > 0).all() and not o["entity_ids"][n:].any()
             shots, events = shots + o["shots"][:, 0].sum(), events + o["events"][:, 0].sum()
     assert shots and events

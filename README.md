@@ -50,7 +50,7 @@ Names are `<family>-<deck>-v<round>.pt`. See the [model guide](checkpoints/READM
 - **A league.** PPO against the generalist, earlier rounds, itself, and recorded human players.
 - **Evaluation with gates.** 1,000 games per matchup, half on each side, with 95% intervals. Opponents met in training are marked.
 
-**408,398 replays indexed · 144 cards in the engine · 1.5M parameters · 48 tests**
+**408,398 replays indexed · 144 cards in the engine · 1.5M parameters · 50 tests**
 
 ## Training flow
 
@@ -91,7 +91,7 @@ The [installation guide](docs/getting_started.md) covers the datasets and a smal
 | Path | What it is |
 | --- | --- |
 | `src/hog26/data/` | Dataset adapters, validation by re-simulation, set selection, training cache |
-| `src/hog26/obs.py`, `env.py`, `arena.py` | The model's input, the battle environment, many battles at once |
+| `src/hog26/obs.py`, `quick.py`, `env.py`, `arena.py` | The model's input, the same input made fast in bulk, the battle environment, many battles at once |
 | `src/hog26/model.py`, `il.py`, `league.py` | The recurrent policy, imitation, the PPO league |
 | `src/hog26/evaluate.py` | Matchups, intervals, gates and reports |
 | `configs/` | Engine pins, deck, data, training and evaluation settings |

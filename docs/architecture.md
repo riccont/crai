@@ -33,7 +33,7 @@ say.
 | `compat.py`, `catalog.py` | engine pins and their check; deck, ids and forms from the engine's catalogue |
 | `data/adapters.py`, `unified.py` | two dataset formats into one |
 | `data/resim.py`, `select.py`, `cache.py` | validation, sets, training sequences |
-| `env.py`, `obs.py`, `features.py` | battles, the model's input, card stats |
+| `env.py`, `obs.py`, `quick.py`, `features.py` | battles, the model's input, the same input made fast in bulk, card stats |
 | `arena.py` | worker processes step battles while the networks answer in batches |
 | `decks.py`, `opponents.py` | meta and December decks, recorded players |
 | `il.py`, `league.py`, `evaluate.py` | the training stages and the judge |

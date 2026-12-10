@@ -1,5 +1,7 @@
 """What the model sees: every fair input RoyaleGym offers, plus the public facts its builder leaves out.
 
+This file defines the inputs, one decision at a time. ``hog26.quick`` makes the same arrays in bulk for training.
+
 ONE CONTRACT FOR TRAINING AND PLAYING. The policy only gets values a live view of a match can also supply: positions,
 motion, height, hitpoints, level, unit type, behaviour state, deploy time, heading, ability state, own hand / queue /
 elixir / waiting plays, towers, crowns, the clock, and what can be counted from plays seen. The simulator knows more
@@ -24,13 +26,11 @@ judge positions, never by the policy head, so it is never needed to play.
 """
 from __future__ import annotations
 
-import math
 from collections import deque
 
 import numpy as np
 from royalegym import EntityListObsBuilder, Reveal, to_own
-from royalegym.obs import (ABILITY_TICKS_SCALE, ENTITY_EXTRA_COLUMNS, ENTITY_FEATURE_NAMES, HP_SCALE,
-                           STATUS_BIT_NAMES, VELOCITY_CLIP_MILLI, VELOCITY_TICKS, in_the_air)
+from royalegym.obs import ENTITY_EXTRA_COLUMNS, ENTITY_FEATURE_NAMES
 
 OBS_KW = dict(max_entities=96, max_spells=24, unit_motion=True, unit_stats=True, unit_status=True, unit_actions=True,
               evolutions=True, evolution_progress=True, card_status=True, button_index=True, enemy_queue=True,
@@ -52,17 +52,7 @@ ENTITY_COLUMNS = ("present", "own", "enemy", "kind_troop", "kind_building", "kin
                   "status_underground", "status_hidden", "status_evolved", "status_hero", "facing_x", "facing_y", "jumping")
 
 
-#: The columns of a compact unit row: the whitelist, then attacking, ability busy and age.
-UNIT_SIZE = len(ENTITY_COLUMNS) + 3
-STATUS_SHIFT = tuple(STATUS_BIT_NAMES.index(c[7:]) for c in ENTITY_COLUMNS if c.startswith("status_"))
-UNIT_LOW = np.array([-1 if c in ("dx", "dy", "facing_x", "facing_y") else 0 for c in ENTITY_COLUMNS] + [0] * 3, np.float32)
-
-
 class FullObs(EntityListObsBuilder):
-    #: Write the whitelisted unit columns directly (``units``, ``unit_cards``). Off: RoyaleGym's wide ``entities`` table,
-    #: which the Packer cuts down to the same values (tests/test_obs_speed.py compares them bit by bit).
-    compact = True
-
     def __init__(self) -> None:
         super().__init__(reveal=Reveal(enemy_spell_aim=True), **OBS_KW)
         self.tower_info = [(None, 16), (None, 16)]        # set by the env at each reset: (troop, level) per side
@@ -77,6 +67,7 @@ class FullObs(EntityListObsBuilder):
         self._born: dict[int, int] = {}                   # entity uid -> the tick it was first seen
         self._evolves: list[dict] = [{}, {}]              # card -> its next play is evolved, at the last observation
         self._log: list[dict] = [{}, {}]                  # card -> (times played, tick of the last play)
+        self.noted = 0                                    # plays and presses noted so far
 
     def reset(self, state) -> None:
         super().reset(state)
@@ -94,6 +85,7 @@ class FullObs(EntityListObsBuilder):
             if reason == 0:
                 card = what if code == 0 else state.players[team].abilities[what - 4][3]
                 x, y = (at[2], at[3]) if at else (0, 0)
+                self.noted += 1
                 p = state.players[team]
                 hero = card in p.deck and p.forms[p.deck.index(card)] == 2
                 self.plays.append((tick, team, card, x, y, code, not code and self._evolves[team].get(card, 0), hero))
@@ -104,71 +96,10 @@ class FullObs(EntityListObsBuilder):
         self._born = {e.uid: self._born.get(e.uid, state.tick) for e in state.entities}
 
     def build(self, state, team, action_mask):
-        units = self._units(state, team) if self.compact else None
-        if units is None:
-            out = super().build(state, team, action_mask)
-        else:
-            out = {"spells": self._spell_rows(state, team), "vector": self._vector(state, team),
-                   **self._mask_entries(action_mask)}
+        out = super().build(state, team, action_mask)
         self._note_plays(state)
-        a, n = self.arena, self.num_cards
-        if units is None:
-            self._wide_ids(state, team, out)
-        else:
-            self._compact_rows(state, units, out)
+        self._wide_ids(state, team, out)
         return self._rest(state, team, out)
-
-    def _units(self, state, team):
-        """The units in RoyaleGym's row order, or None when two rows tie on what is compared here: its order then depends
-        on values only the wide table has."""
-        w, h, n, flip = self.arena.width, self.arena.height, self.num_cards, team == 1
-        rows = []
-        for i, e in enumerate(state.entities):
-            x, y = (w - e.x, h - e.y) if flip else (e.x, e.y)
-            rows.append((int(e.team != team), y, x, int(e.kind), n if e.card_id < 0 else e.card_id, e.hp, e.max_hp,
-                         e.radius, i))
-        rows.sort()
-        if any(p[:8] == q[:8] for p, q in zip(rows, rows[1:])):
-            return None
-        track = self._tracks[team]
-        track.see(state, team, self.arena)
-        self.entities_dropped[team] = max(0, len(rows) - self.max_entities)
-        return rows[: self.max_entities], track, flip
-
-    def _compact_rows(self, state, units, out) -> None:
-        rows, track, flip = units
-        a, gap = self.arena, track.tick - track.prev_tick
-        prev = track.prev if gap > 0 and track.prev_tick >= 0 else {}
-        den, table, said = gap * a.subtile, [], self.grounded_said
-        cards, ids = np.full(self.max_entities, self.num_cards, np.int16), np.zeros((self.max_entities, 2), np.int16)
-        for k, (enemy, y, x, kind, card, hp, max_hp, radius, i) in enumerate(rows):
-            e = state.entities[i]
-            then, seen, dx, dy = prev.get(e.uid), 0, 0.0, 0.0
-            if then is not None and e.uid in track.at:
-                seen = 1
-                move = []
-                for d in (x - then[0], y - then[1]):
-                    num = d * VELOCITY_TICKS * 1000
-                    m = min((2 * abs(num) + den) // (2 * den), VELOCITY_CLIP_MILLI)
-                    move.append((m if num > 0 else -m) / VELOCITY_CLIP_MILLI)
-                dx, dy = move
-            fx, fy = e.facing
-            norm = math.hypot(fx, fy)
-            if norm > 0:
-                fx, fy = (-fx / norm, -fy / norm) if flip else (fx / norm, fy / norm)
-            bits, deploy = int(e.status_flags), e.deploy_ticks
-            table.append((1, 1 - enemy, enemy, kind == 0, kind == 1, kind == 2, kind == 3, x / a.width, y / a.height,
-                          hp / max(1, max_hp), min(1.0, hp / HP_SCALE), radius / a.subtile, in_the_air(e, said),
-                          deploy > 0, min(1.0, deploy / 100.0), seen, dx, dy,
-                          min(1.0, math.log1p(max(max_hp, 0)) / 16.0), *[bits >> b & 1 for b in STATUS_SHIFT], fx, fy,
-                          min(1, e.jumping), e.attack_phase in (1, 2), min(1.0, e.ability_ticks / ABILITY_TICKS_SCALE) > 0,
-                          min(1.0, (state.tick - self._born[e.uid]) / 600)))
-            cards[k] = card
-            ids[k] = e.unit_type + 1, max(e.level, 0)
-        full = np.zeros((self.max_entities, UNIT_SIZE), np.float32)
-        if table:
-            full[: len(table)] = np.clip(np.array(table, np.float32), UNIT_LOW, 1.0)
-        out["units"], out["unit_cards"], out["entity_ids"] = full, cards, ids
 
     def _wide_ids(self, state, team, out) -> None:
         a, n, rows = self.arena, self.num_cards, []
@@ -289,13 +220,10 @@ class Packer:
     def __call__(self, o: dict) -> dict:
         n, v = self.n, o["vector"]
         sp = o["spells"]
-        if "units" in o:
-            ent, ent_card = o["units"], o["unit_cards"]
-        else:
-            e = o["entities"]
-            ent_card = np.where(e[:, 0] > 0, e[:, N_BASE:N_BASE + n + 1].argmax(1), n)
-            ent = np.concatenate([e[:, self.ent_at], e[:, self.attack_at].max(1, keepdims=True),
-                                  e[:, self.busy_at, None] > 0, o["entity_age"][:, None]], 1)
+        e = o["entities"]
+        ent_card = np.where(e[:, 0] > 0, e[:, N_BASE:N_BASE + n + 1].argmax(1), n)
+        ent = np.concatenate([e[:, self.ent_at], e[:, self.attack_at].max(1, keepdims=True),
+                              e[:, self.busy_at, None] > 0, o["entity_age"][:, None]], 1)
         sp_card = np.full(len(sp), n, np.int16)
         live = int(np.count_nonzero(sp[:, 0]))                                        # spells fill the first rows
         if live:

@@ -15,7 +15,7 @@ from typing import Callable
 
 import numpy as np
 from royalegym import ClashParallelEnv, MatchSetup, RustEngine, StateMutator, TileActionParser, WinLossReward
-from royalegym.reward import CombinedReward, CrownReward, ElixirTradeReward, TowerHPReward
+from royalegym.reward import CombinedReward, CrownReward, ElixirTradeReward, RewardFunction, TowerHPReward
 from royalegym.rust_engine import client_overrides
 
 from hog26 import compat
@@ -86,11 +86,38 @@ class Matchups(StateMutator):
                           tower_levels=[x.tower_level for x in s])
 
 
+class TowerHP(TowerHPReward):
+    """The same numbers; most steps no tower is hit, and then nothing is added up."""
+
+    def get_reward(self, team, prev, state, results):
+        if all(p.tower_hp == q.tower_hp and p.tower_max_hp == q.tower_max_hp for p, q in zip(prev.players, state.players)):
+            return 0.0
+        return super().get_reward(team, prev, state, results)
+
+
+class ElixirTrade(ElixirTradeReward):
+    """The same numbers. Most steps nothing dies and no spell is cast, which is seen at once, for both sides."""
+    _step: tuple = (None, None, False)
+
+    def get_reward(self, team, prev, state, results):
+        if self._step[0] is not prev or self._step[1] is not state:
+            quiet = not results and not {e.uid for e in prev.entities} - {e.uid for e in state.entities}
+            self._step = (prev, state, quiet)
+        return 0.0 if self._step[2] else super().get_reward(team, prev, state, results)
+
+
+class NoReward(RewardFunction):
+    """For building training files, where nobody reads it."""
+
+    def get_reward(self, team, prev, state, results):
+        return 0.0
+
+
 def reward_fn(cfg: dict | None = None):
     """Win/loss and crown differential, plus small shaping (tower damage, elixir trades). Weights in configs."""
     cfg = cfg or {"win": 1.0, "crown": 0.25, "tower_hp": 0.5, "elixir_trade": 0.02}
     return CombinedReward([(WinLossReward(), cfg["win"]), (CrownReward(), cfg["crown"]),
-                           (TowerHPReward(), cfg["tower_hp"]), (ElixirTradeReward(), cfg["elixir_trade"])])
+                           (TowerHP(), cfg["tower_hp"]), (ElixirTrade(), cfg["elixir_trade"])])
 
 
 @dataclass
@@ -119,7 +146,8 @@ class Env:
         return self.env.reset(seed=int(seed), options={"mask_only": list(blind)} if blind else None)
 
 
-def make(cfg: dict | None = None, delay: int | None = None, reward: Callable | None = None) -> Env:
+def make(cfg: dict | None = None, delay: int | None = None, reward: Callable | None = None, quick: bool = False) -> Env:
+    """``quick``: the observations are for ``hog26.quick.Bulk``; same battles, same inputs, several times faster."""
     cfg = cfg or compat.check()
     delay = int(cfg["command_delay_ticks"] if delay is None else delay)
     eng = Engine(calibration_overrides=client_overrides(cfg["client"]), command_delay_ticks=delay)
@@ -127,9 +155,13 @@ def make(cfg: dict | None = None, delay: int | None = None, reward: Callable | N
         raise RuntimeError(f"the engine did not take delay {delay}: {eng.command_delay_ticks}")
     ids = {c.name: c.card_id for c in eng.cards()}
     mut = Matchups(ids)
-    env = ClashParallelEnv(eng, obs_builder=FullObs(),
-                           action_parser=TileActionParser(ability_buttons=True), state_mutator=mut,
-                           decision_ms=DECISION_MS, reward_fn=reward or reward_fn())
+    if quick:
+        from hog26.quick import Masks, QuickObs
+        obs, parser = QuickObs(), Masks()
+    else:
+        obs, parser = FullObs(), TileActionParser(ability_buttons=True)
+    env = ClashParallelEnv(eng, obs_builder=obs, action_parser=parser, state_mutator=mut, decision_ms=DECISION_MS,
+                           reward_fn=reward or reward_fn())
     return Env(env, mut, ids, delay, stamp={"delay": delay, "client": cfg["client"], "decision_ms": DECISION_MS,
                                             "obs": OBS_KW, "num_cards": len(ids)})
 

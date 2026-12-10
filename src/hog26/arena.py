@@ -7,6 +7,7 @@ Envs are split into two groups: while the workers step one, the networks answer 
 """
 from __future__ import annotations
 
+import gc
 import multiprocessing as mp
 import sys
 import traceback
@@ -95,10 +96,9 @@ class _Slot:
     """One env inside a worker."""
 
     def __init__(self, index: int, views: dict, reward: dict | None):
-        from hog26.obs import Packer
         self.i, self.v = index, views
-        self.env = E.make(reward=E.reward_fn(reward))
-        self.pack = Packer(self.env.env.obs_builder)
+        self.env = E.make(reward=E.reward_fn(reward), quick=True)
+        self.new: list[tuple[int, dict]] = []                      # (seat, observation) to put in the shared arrays
         self.ep: Episode | None = None
 
     def begin(self, ep: Episode | None) -> None:
@@ -117,9 +117,7 @@ class _Slot:
 
     def show(self, obs) -> None:
         self.foe_mask = obs[self.who[1]]["action_mask"]
-        for seat in (0, 1) if self.v["net"][self.i] != GHOST else (0,):
-            for k, x in self.pack(obs[self.who[seat]]).items():
-                self.v[f"o_{k}"][self.i, seat] = x
+        self.new = [(seat, obs[self.who[seat]]) for seat in ((0, 1) if self.v["net"][self.i] != GHOST else (0,))]
 
     def step(self) -> dict | None:
         """One decision for both seats. Returns the result when the battle ends."""
@@ -145,12 +143,27 @@ class _Slot:
         return out
 
 
+def _share(slots: list[_Slot], bulk, views: dict) -> None:
+    """The new observations of all these envs, made into arrays together."""
+    todo = [(s.i, seat, o) for s in slots for seat, o in s.new]
+    for s in slots:
+        s.new = []
+    if todo:
+        at, seat = np.array([t[0] for t in todo]), np.array([t[1] for t in todo])
+        for k, x in bulk.many([t[2] for t in todo]).items():
+            views[f"o_{k}"][at, seat] = x
+
+
 def _worker(conn, name: str, layout: dict, mine: list[list[int]], reward: dict | None) -> None:
+    from hog26.quick import Bulk
     shm = shared_memory.SharedMemory(name=name)
     compat.full_speed(helper=True)
     try:
         views = _views(layout, shm.buf)
         slots = {i: _Slot(i, views, reward) for group in mine for i in group}
+        bulk = Bulk(next(iter(slots.values())).env.env.obs_builder)
+        gc.freeze()                                                # the card tables never go away: do not look at them again
+        gc.set_threshold(50_000, 20, 100)
         conn.send(("ready", None))
         spare: dict[int, Episode | None] = {}
         while True:
@@ -161,6 +174,7 @@ def _worker(conn, name: str, layout: dict, mine: list[list[int]], reward: dict |
             if kind == "begin":
                 for i, ep in episodes.items():
                     slots[i].begin(ep)
+                _share([slots[i] for i in episodes], bulk, views)
                 conn.send(("ok", []))
                 continue
             spare.update(episodes)
@@ -173,6 +187,7 @@ def _worker(conn, name: str, layout: dict, mine: list[list[int]], reward: dict |
                 if r is not None:
                     over.append(r)
                     slots[i].begin(spare.pop(i))
+            _share([slots[i] for i in mine[group]], bulk, views)
             conn.send(("ok", over))
     except (KeyboardInterrupt, EOFError):
         pass

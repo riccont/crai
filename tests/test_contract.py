@@ -5,6 +5,7 @@ import pytest
 
 from hog26 import env as E
 from hog26.obs import Packer
+from hog26.quick import Bulk
 from test_env import HOG
 
 #: Entity values a live view of a match does not supply, and what "unknown" looks like for each.
@@ -29,12 +30,11 @@ def blanked(engine):
 
 @pytest.mark.parametrize("wide", [True, False])
 def test_the_policys_input_does_not_move_when_simulator_only_values_are_wiped(wide):
-    a, b = E.make(), E.make()
+    a, b = E.make(quick=not wide), E.make(quick=not wide)
     foe = FOE if "Guards" in a.ids else E.Side(("BarbarianKing", "DarkPrince", "SkeletonWarriors", "Prince", "Zap",
                                                 "Freeze", "Miner", "IceWizard"), ("base",) * 8, (16,) * 8)
     blanked(b.env.engine)
-    a.env.obs_builder.compact = b.env.obs_builder.compact = wide is False
-    packs = [Packer(x.env.obs_builder) for x in (a, b)]
+    packs = [Packer(x.env.obs_builder) if wide else lambda o, k=Bulk(x.env.obs_builder): k.many([o]) for x in (a, b)]
     rng, steps, differed = np.random.default_rng(4), 0, False
     for seed in range(3):
         oa, _ = a.reset(E.Matchup(HOG, foe), seed)
