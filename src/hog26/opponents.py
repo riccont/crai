@@ -46,8 +46,11 @@ def ghosts(data: Path, split: str, limit: int | None = None) -> list[Script]:
         at = defaultdict(list)
         for r in rows:
             at[r["line"]].append(r)
+        last = max(at)
         with gzip.open(file, "rt", encoding="utf-8") as fh:
             for i, text in enumerate(fh):
+                if i > last:                                       # nothing further down this file is wanted
+                    break
                 for r in at.get(i, ()):
                     rep, s = Replay.from_json(text), r["side"]
                     form = {d.card: d.form for d in rep.decks[s]}

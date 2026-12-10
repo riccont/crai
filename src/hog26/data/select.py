@@ -55,16 +55,23 @@ def candidates(index: list[dict], cfg: dict, exact: list[str]) -> dict[str, list
     return out
 
 
-def _check(job: tuple[str, int, int, int]) -> dict:
-    file, line, slack, offset = job
+def _check_file(job: tuple[str, list[int], int, int]) -> list[tuple[tuple[str, int], dict]]:
+    """Some lines of one file, which is read once for them all."""
+    file, lines, slack, offset = job
     from hog26.data import resim
     from hog26.data.unified import Replay
+    want, out, cfg = set(lines), [], compat.check()
     with gzip.open(file, "rt", encoding="utf-8") as fh:
         for i, text in enumerate(fh):
-            if i == line:
-                break
-    rep = Replay.from_json(text)
-    v = resim.resimulate(rep, slack=slack, end_lag=offset)
+            if i in want:
+                out.append(((file, i), _verdict(resim.resimulate(Replay.from_json(text), cfg, slack=slack, end_lag=offset))))
+                want.discard(i)
+                if not want:
+                    break
+    return out
+
+
+def _verdict(v) -> dict:
     return {"executed": v.executed, "crowns_match": v.crowns_match, "hp_error": v.hp_error, "reason": v.reason,
             "slack_max": max(v.slack_ticks, default=0), "slack_plays": len(v.slack_ticks),
             "deal0": v.deal[0] if v.deal else None, "deal1": v.deal[1] if v.deal else None}
@@ -79,10 +86,18 @@ def run(data_dir: Path, workers: int = 10, limit: int | None = None, only: list[
     sets = {k: v for k, v in candidates(index, cfg, deck_spec()).items() if not only or k in only}
     # one re-simulation per match, whatever sets and sides it serves
     matches = {(r["file"], r["line"]) for rows in sets.values() for r, _ in rows[:limit]}
-    jobs = sorted(matches)
-    # files are read line by line: group jobs so a worker's file stays warm in the OS cache
-    with ProcessPoolExecutor(workers) as pool:
-        verdicts = dict(zip(jobs, pool.map(_check, [(f, ln, cfg["slack_ticks"], cfg["end_lag_ticks"]) for f, ln in jobs], chunksize=8)))
+    by_file: dict[str, list[int]] = {}
+    for f, ln in sorted(matches):
+        by_file.setdefault(f, []).append(ln)
+    # a job is some lines of one file, read once; about 4 jobs a worker in all keeps every worker busy to the end
+    size = max(8, -(-len(matches) // (4 * workers)))
+    jobs = [(f, lines[i:i + size], cfg["slack_ticks"], cfg["end_lag_ticks"]) for f, lines in by_file.items()
+            for i in range(0, len(lines), size)]
+    jobs.sort(key=lambda j: -len(j[1]))                             # the longest jobs first
+    verdicts = {}
+    with ProcessPoolExecutor(workers, initializer=compat.full_speed, initargs=(True,)) as pool:
+        for part in pool.map(_check_file, jobs):
+            verdicts.update(part)
     out_dir = data_dir / "sets"
     out_dir.mkdir(parents=True, exist_ok=True)
     report = {"engine": compat.pins(), "config": cfg, "sets": {}}

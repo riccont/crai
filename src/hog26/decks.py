@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import random
 from collections import Counter
+from itertools import accumulate
 
 from hog26.env import Side
 
@@ -66,17 +67,21 @@ class Pool:
                 if d is not None:
                     made[(d, troop)] += n
             self.new[name] = made.most_common(300)
+        # what ``random.choices`` would add up from the weights at every draw, added up once: the same draws
+        self._sum = {g: list(accumulate([n ** 0.5 for _, n in rows]))
+                     for g, rows in (("meta", self.meta), *self.new.items())}
+        self._cards = sorted(self.by_card)
 
     def sample(self, rng: random.Random) -> tuple[str, Side]:
         """(group, deck): ``new_share`` of battles are against a December card, the rest the meta. Within a group a
         deck is drawn by the square root of its play count, so popular decks lead without crowding out the others."""
         u = rng.random()
         if u < self.rare_share:                          # any card and form, all equally likely
-            return "rare", _side(*self.by_card[rng.choice(sorted(self.by_card))], self.level)
+            return "rare", _side(*self.by_card[rng.choice(self._cards)], self.level)
         group = rng.choice(sorted(self.new)) if u < self.rare_share + self.new_share else "meta"
         return group, self.draw(group, rng)
 
     def draw(self, group: str, rng: random.Random) -> Side:
         rows = self.meta if group == "meta" else self.new[group]
-        (deck, troop), _ = rng.choices(rows, weights=[n ** 0.5 for _, n in rows])[0]
+        (deck, troop), _ = rng.choices(rows, cum_weights=self._sum[group])[0]
         return _side(deck, troop, self.level)

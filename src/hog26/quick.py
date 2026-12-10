@@ -165,6 +165,7 @@ class QuickObs(FullObs):
         self._events: list = [(None,), (None,)]                    # per team: what it was made from, then the rows
         self._deck: list = [(None,), (None,)]
         self._hand: list = [(None,), (None,)]
+        self._towers: dict = {}
 
     def mask_only(self, action_mask) -> dict:
         return {"action_mask": action_mask}
@@ -362,12 +363,15 @@ class QuickObs(FullObs):
             self._deck[team] = (made_from, *self._deck_rows(team, me, foe, queue, own_deck, form, evo))
         _, raw.deck, raw.deck_card, raw.deck_tick = self._deck[team]
 
-        tw = raw.towers = [0] * 11
-        tw[10] = self.early[team]
-        for k, side in enumerate((team, 1 - team)):
-            troop, level = self.tower_info[side]
-            tw[k * 5 + TOWER_TROOPS.index(troop)] = 1
-            tw[k * 5 + 4] = level / 16
+        key = (self.early[team], self.tower_info[team], self.tower_info[1 - team])
+        tw = self._towers.get(key)                                 # set once a battle: the same list for every step
+        if tw is None:
+            tw = self._towers[key] = [0] * 11
+            tw[10] = key[0]
+            for k, (troop, level) in enumerate(key[1:]):
+                tw[k * 5 + TOWER_TROOPS.index(troop)] = 1
+                tw[k * 5 + 4] = level / 16
+        raw.towers = tw
         cards = [*foe.hand, foe.next_card, *[r[1] for r in foe.pending if r[0] == 0][:2]]
         raw.critic_cards = [c if c >= 0 else n for c in cards] + [n] * (7 - len(cards))
         raw.critic_scalars = (foe.elixir_milli / 10000, foe.pending_cost / 10)

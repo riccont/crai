@@ -25,9 +25,9 @@ The data config picks the tier each set needs. Nothing is fixed up silently.
 """
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
 
+import msgspec
 import royalesim
 from royaleimitate.replays import deal_order
 
@@ -38,6 +38,23 @@ from hog26.data.unified import ABILITY, Replay
 HAND = royalesim.HAND_SIZE
 OK, NOT_ENOUGH_ELIXIR, CARD_PENDING = 0, 4, 18
 REASONS = royalesim.DEPLOY_REASONS
+
+
+class _Player(msgspec.Struct):
+    hand: list[int]
+    abilities: list[list]
+    crowns: int
+    tower_hp: list[int]
+
+
+class _State(msgspec.Struct):
+    """The few values of the engine's state read here: decoding only these is several times quicker."""
+    tick: int
+    game_over: bool
+    players: list[_Player]
+
+
+_decode = msgspec.json.Decoder(_State).decode
 
 
 @dataclass
@@ -102,12 +119,8 @@ def resimulate(rep: Replay, cfg: dict | None = None, slack: int = 10, overrun: i
         v.reason = f"engine refused the setup: {err}"
         return v
 
-    def tick() -> int:
-        return json.loads(raw.progress_json())["tick"] if hasattr(raw, "progress_json") else \
-            json.loads(raw.state_json())["tick"]
-
-    def state() -> dict:
-        return json.loads(raw.state_json())
+    def state() -> _State:
+        return _decode(raw.state_json())
 
     now = 0
     for ev in rep.events:
@@ -116,11 +129,11 @@ def resimulate(rep: Replay, cfg: dict | None = None, slack: int = 10, overrun: i
             raw.step([], target - now)
             now = target
         s = state()
-        if s["game_over"]:
-            v.reason = f"battle over at {s['tick']} before an event on {ev.tick}"
+        if s.game_over:
+            v.reason = f"battle over at {s.tick} before an event on {ev.tick}"
             return v
         if ev.kind == ABILITY:
-            rows = s["players"][ev.side]["abilities"]
+            rows = s.players[ev.side].abilities
             ks = [k for k, r in enumerate(rows) if ev.card and r[3] == names.index(ev.card)] if ev.card else \
                 [k for k, r in enumerate(rows) if r[0] and not r[1]]
             if len(ks) != 1:
@@ -128,7 +141,7 @@ def resimulate(rep: Replay, cfg: dict | None = None, slack: int = 10, overrun: i
                 return v
             cmd = (ev.side, HAND + ks[0], 0, 0)
         else:
-            hand = s["players"][ev.side]["hand"]
+            hand = s.players[ev.side].hand
             cid = names.index(ev.card)
             if cid not in hand:
                 v.reason = "card not in hand"          # cannot happen under the deal order, checked anyway
@@ -151,14 +164,14 @@ def resimulate(rep: Replay, cfg: dict | None = None, slack: int = 10, overrun: i
     v.executed = True
     end = rep.duration_ticks - end_lag if rep.duration_ticks is not None else now
     s = state()
-    while not s["game_over"] and now < end + overrun:
+    while not s.game_over and now < end + overrun:
         step = max(1, min(end - now, 600)) if now < end else 1
         raw.step([], step)
         now += step
         s = state()
-    v.end_tick = s["tick"]
-    v.crowns = [p["crowns"] for p in s["players"]]
-    v.tower_hp = [list(p["tower_hp"]) for p in s["players"]]
+    v.end_tick = s.tick
+    v.crowns = [p.crowns for p in s.players]
+    v.tower_hp = [list(p.tower_hp) for p in s.players]
     # the record's HP is "own towers"; the engine's tower_hp is each side's own too
     v.hp_error = _hp_error(v.tower_hp, rep.tower_hp)
     v.crowns_match = v.crowns == list(rep.crowns)

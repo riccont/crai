@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field, fields
 
 SCHEMA = "hog26-replay.v1"
 CARD, ABILITY = "card", "ability"
@@ -60,7 +60,14 @@ class Replay:
         return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:24]
 
     def to_json(self) -> str:
-        return json.dumps(asdict(self), separators=(",", ":"))
+        """``json.dumps(asdict(self))``, the same text, without ``asdict``'s deep copies."""
+        d = {f: getattr(self, f) for f in _FIELDS}
+        d["decks"] = [[{"card": e.card, "form": e.form, "level": e.level} for e in deck] for deck in self.decks]
+        d["events"] = [{"tick": e.tick, "side": e.side, "kind": e.kind, "card": e.card, "x": e.x, "y": e.y}
+                       for e in self.events]
+        d["tower_troops"], d["tower_levels"], d["crowns"] = list(self.tower_troops), list(self.tower_levels), list(self.crowns)
+        d["tower_hp"], d["notes"] = [list(h) for h in self.tower_hp], list(self.notes)
+        return json.dumps(d, separators=(",", ":"))
 
     @staticmethod
     def from_json(text: str) -> "Replay":
@@ -71,3 +78,7 @@ class Replay:
 
     def deck_key(self, side: int) -> frozenset[tuple[str, str]]:
         return frozenset((d.card, d.form) for d in self.decks[side])
+
+
+_FIELDS = tuple(f.name for f in fields(Replay))
+assert all(f.name in ("card", "form", "level") for f in fields(DeckEntry)) and len(fields(Event)) == 6
