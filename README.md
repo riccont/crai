@@ -26,7 +26,7 @@
 <p align="center"><sub>Six recorded Hog 2.6 matches (blue) replayed in RoyaleSim with the 21-tick delay, each ending with its real crown score.<br>These are human players, not the model.</sub></p>
 
 > [!NOTE]
-> **Status, 10 December 2026: the first model is in training.** The whole pipeline runs end to end, but no trained model
+> **Status, 10 December 2026: no trained model yet.** The first one's training data is being built. The pipeline has passed small end-to-end runs, but no model
 > has been evaluated yet, so this page quotes no win rates. They will appear in [RESULTS.md](RESULTS.md).
 
 **The deck:** Hog Rider · Musketeer (Hero) · Ice Golem · Ice Spirit · Skeletons (Evo) · Cannon (Evo) · Fireball · The Log

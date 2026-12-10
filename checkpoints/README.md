@@ -1,6 +1,6 @@
 # Models
 
-No model is published yet: the first one is in training. Files will be listed here with their evaluation.
+No model is published yet: the first one is being prepared. Files will be listed here with their evaluation.
 
 ## Names
 `<family>-<deck>-v<round>.pt`
