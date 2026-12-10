@@ -9,9 +9,11 @@
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cu128
-.\.venv\Scripts\python.exe -m pip install -e .[dev]
+.\.venv\Scripts\python.exe -m pip install -e .[dev,fast]
 .\.venv\Scripts\python.exe -m pytest
 ```
+
+`fast` adds Triton on Windows, which makes imitation learning about 10% quicker. Everything also works without it.
 
 ## Datasets
 Download both from Hugging Face into a `downloads` folder NEXT TO the repository, one folder each:

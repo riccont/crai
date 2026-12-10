@@ -26,8 +26,9 @@
 <p align="center"><sub>Six recorded Hog 2.6 matches (blue) replayed in RoyaleSim with the 21-tick delay, each ending with its real crown score.<br>These are human players, not the model.</sub></p>
 
 > [!NOTE]
-> **Status, 10 December 2026: no trained model yet.** The first one's training data is being built. The pipeline has passed small end-to-end runs, but no model
-> has been evaluated yet, so this page quotes no win rates. They will appear in [RESULTS.md](RESULTS.md).
+> **Status, 10 December 2026: the imitation model `A-hog26-v0` is trained.** On held-out matches it picks the human's card
+> 67.0% of the time. No model has played its full evaluation yet, so this page quotes no win rates. They will appear in
+> [RESULTS.md](RESULTS.md).
 
 **The deck:** Hog Rider · Musketeer (Hero) · Ice Golem · Ice Spirit · Skeletons (Evo) · Cannon (Evo) · Fireball · The Log
 
@@ -35,7 +36,7 @@
 
 | File | Role | Learns from | Status |
 | --- | --- | --- | --- |
-| `A-hog26-v0.pt` | Hog 2.6 specialist, imitation only | 10,374 validated match sides (1,143 more held out) | data being built |
+| `A-hog26-v0.pt` | Hog 2.6 specialist, imitation only | 10,374 validated match sides (1,143 more held out) | trained |
 | `B-general-v0.pt` | Generalist that plays any deck; the frozen sparring partner | up to 20,000 more match sides | queued |
 | `A-hog26-v1.pt`, `v2`, ... | Hog 2.6 specialist, one file per league round | the league | after v0 and B |
 
@@ -79,7 +80,7 @@ You need Python 3.12; a CUDA GPU is strongly recommended. From the repository ro
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cu128
-.\.venv\Scripts\python.exe -m pip install -e .[dev]
+.\.venv\Scripts\python.exe -m pip install -e .[dev,fast]
 .\.venv\Scripts\python.exe -m pytest
 ```
 

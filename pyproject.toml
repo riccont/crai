@@ -17,6 +17,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+# about 10% quicker imitation learning on Windows (hog26.model.compiled); Linux gets Triton with PyTorch
+fast = ["triton-windows==3.7.1.post27; sys_platform == 'win32'"]
 
 [build-system]
 requires = ["setuptools>=70"]

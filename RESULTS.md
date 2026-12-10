@@ -1,7 +1,22 @@
 # Results
 
-No trained model has been evaluated yet. This page has the data numbers now, and gets a section per model once its full
-evaluation (1,000 games per matchup) is done.
+No model has played its full evaluation (1,000 games per matchup) yet. This page has the data numbers and the imitation
+results now, and gets a section per model once its evaluation is done.
+
+## A-hog26-v0, imitation (10 December 2026)
+
+Nine epochs: three on the specialist and pretrain sets together, then six on the specialist set. Measured on the held-out
+specialist matches, at every human play: how often the model's first choice is the same card, and how often its tile is
+within 2 tiles of the human's.
+
+| Epoch | Same card | Tile within 2 | Same card, no early information |
+| --- | --- | --- | --- |
+| 1 | 60.8% | 57.3% | 60.9% |
+| 3 | 64.5% | 62.8% | 64.5% |
+| 6 | 66.2% | 64.5% | 66.0% |
+| 9 | 67.0% | 65.3% | 67.0% |
+
+Early information (the opponent's play during the command delay) changes these numbers by at most 0.2 points.
 
 ## Replay validation (10 December 2026)
 

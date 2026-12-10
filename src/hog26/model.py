@@ -222,12 +222,29 @@ class Block(nn.Module):
         """x: all tokens in one list. Only attention needs to know which belong together."""
         d = x.shape[-1]
         out = []
-        parts = self.qkv(self.n1(x)).split([r * w for r, w, _ in groups])              # one split: a slice each is slow
+        parts = self.pre(x).split([r * w for r, w, _ in groups])                       # one split: a slice each is slow
         for part, (r, w, keep) in zip(parts, groups):
             q, k, v = part.view(r, w, 3, self.heads, d // self.heads).permute(2, 0, 3, 1, 4)
             out.append(F.scaled_dot_product_attention(q, k, v, attn_mask=keep).transpose(1, 2).reshape(-1, d))
-        x = x + self.out(torch.cat(out))
+        return self.post(x, torch.cat(out))
+
+    def pre(self, x):
+        return self.qkv(self.n1(x))
+
+    def post(self, x, attended):
+        x = x + self.out(attended)
         return x + self.ff(self.n2(x))
+
+
+def compiled(net: "Policy") -> "Policy":
+    """The blocks' layer norms, products and activations fused into fewer GPU kernels: imitation learns about 10% faster.
+    Only with a GPU and Triton installed; otherwise the network is left as it is. The weights are the same either way."""
+    import importlib.util
+    if net.tile.device.type != "cuda" or importlib.util.find_spec("triton") is None:
+        return net
+    for blk in net.blocks:
+        blk.pre, blk.post = torch.compile(blk.pre, dynamic=True), torch.compile(blk.post, dynamic=True)
+    return net
 
 
 class Policy(nn.Module):

@@ -138,7 +138,7 @@ def main() -> None:
     if a.smoke:
         cfg |= {"games": 4, "stages": [{"sets": [cfg["test"]], "epochs": 1}]}
     env = E.make()
-    net = M.build(env).to(dev)
+    net = M.compiled(M.build(env).to(dev))                       # with Triton; play is not compiled: it gains nothing
     none_card = env.num_cards
     cache = compat.ROOT / "data" / ("smoke/cache" if a.smoke else "cache")
     split = {}
