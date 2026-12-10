@@ -85,38 +85,38 @@ def windows(files: list[Path], games: int, window: int, none_card: int, rng: ran
             yield batch([p if p is not None else blank for p in parts], window, none_card), np.array(start)
 
 
-def step(net, b, h, start, dev, loss_weight):
-    t = {k: torch.as_tensor(v, device=dev) for k, v in b.items()}
-    act, valid, m = t.pop("action").long(), t.pop("valid"), t.pop("m").float()
-    s = torch.zeros_like(valid)
-    s[:, 0] = torch.as_tensor(start, device=dev)
-    with torch.autocast(dev.type, torch.bfloat16, enabled=dev.type == "cuda"):
-        logp, v, h = net(t, h, s)
-    lp = logp.gather(-1, act[..., None]).squeeze(-1)
-    w = valid * m[..., 1] * torch.where(m[..., 0] < 0, loss_weight, 1.0)
-    n = w.sum().clamp(min=1)
-    return -(lp * w).sum() / n, ((v - m[..., 0]) ** 2 * w).sum() / n, h.detach(), logp, act, valid
+def ready(b: dict, start: np.ndarray, pin: bool):
+    s, m = np.zeros(b["valid"].shape, bool), b["m"].reshape(-1, b["m"].shape[-1]).astype(np.float32)
+    s[:, 0] = start
+    return M.ready({k: v for k, v in b.items() if k not in ("action", "valid", "m")}, s, b["action"], b["valid"], pin,
+                   real=b["valid"].reshape(-1), won=m[:, 0], use=m[:, 1])
+
+
+def ahead(it, pin: bool):
+    return M.ahead(ready(b, start, pin) for b, start in it)
+
+
+def step(net, x, parcel, h, dev, loss_weight):
+    lp, c, _, _, y = net.score(x, parcel, h, dev)
+    k = y["real"] * y["use"] * torch.where(y["won"] < 0, loss_weight, 1.0)
+    n = k.sum().clamp(min=1)
+    return -(lp * k).sum() / n, ((c.value - y["won"]) ** 2 * k).sum() / n, c.memory.detach()
 
 
 @torch.no_grad()
 def evaluate(net, files, cfg, dev, none_card, off=0.0) -> dict:
     net.eval()
-    tot, h = np.zeros(7), None
-    for b, start in windows(files, cfg["games"], cfg["window"], none_card, None, off):
-        _, _, h, logp, act, valid = step(net, b, h, start, dev, 1.0)
-        lp = logp.gather(-1, act[..., None]).squeeze(-1)
-        play = valid & (act > 0)
-        tile = valid & (act > 0) & (act <= 4 * M.N_TILES)
-        best = logp[..., 1:1 + 4 * M.N_TILES]
-        slot_lp = best.unflatten(-1, (4, M.N_TILES)).logsumexp(-1)
-        a = act - 1
-        slot, cell = a // M.N_TILES, a % M.N_TILES
-        own = best.unflatten(-1, (4, M.N_TILES)).gather(-2, slot.clamp(0, 3)[..., None, None].expand(
-            *act.shape, 1, M.N_TILES)).squeeze(-2).argmax(-1)
-        near = torch.maximum((own // 18 - cell // 18).abs(), (own % 18 - cell % 18).abs()) <= 2
-        tot += [x.item() for x in (-(lp * valid).sum(), valid.sum(), -(lp * play).sum(), play.sum(),
-                                   ((slot_lp.argmax(-1) == slot) & tile).sum(), (near & tile).sum(), tile.sum())]
+    tot, h = torch.zeros(7, dtype=torch.float64, device=dev), None
+    for x, parcel in ahead(windows(files, cfg["games"], cfg["window"], none_card, None, off), dev.type == "cuda"):
+        lp, c, where, w, y = net.score(x, parcel, h, dev)
+        h, own, tile = c.memory, where.argmax(-1), y["tile"]
+        play = y["real"] & (y["what"] > 0)
+        near = torch.maximum((own // 18 - tile // 18).abs(), (own % 18 - tile % 18).abs()) <= 2
+        card = c.what[w.rows, 1:1 + M.SLOTS].argmax(-1) == w.slots
+        tot += torch.stack([-(lp * y["real"]).sum(), y["real"].sum(), -(lp * play).sum(), play.sum(), card.sum(),
+                            near.sum(), torch.tensor(len(tile), device=dev)]).double()
     net.train()
+    tot = tot.tolist()
     return {"nll": tot[0] / tot[1], "nll_on_plays": tot[2] / tot[3], "card_match": tot[4] / tot[6],
             "tile_within_2": tot[5] / tot[6], "decisions": int(tot[1]), "plays": int(tot[3])}
 
@@ -129,9 +129,12 @@ def main() -> None:
     ap.add_argument("--stop-after", type=int, help="save the state and stop after this many steps")
     ap.add_argument("--out", default=str(compat.ROOT / "checkpoints"))
     a = ap.parse_args()
+    compat.full_speed()
     cfg = yaml.safe_load(open(compat.ROOT / "configs" / f"{a.config}.yaml", encoding="utf-8"))
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     torch.manual_seed(cfg["seed"])
+    torch.set_float32_matmul_precision("high")
+    torch.backends.cudnn.benchmark = False                         # the number of maps changes at every step
     if a.smoke:
         cfg |= {"games": 4, "stages": [{"sets": [cfg["test"]], "epochs": 1}]}
     env = E.make()
@@ -146,7 +149,8 @@ def main() -> None:
     test = split[cfg["test"]][1] or split[cfg["test"]][0][:4]
     print(f"{sum(p.numel() for p in net.parameters()) / 1e6:.2f}M parameters, "
           f"{ {k: (len(x), len(y)) for k, (x, y) in split.items()} } (train, held out)", flush=True)
-    opt = torch.optim.AdamW(net.parameters(), cfg["lr"], weight_decay=cfg["weight_decay"])
+    opt = torch.optim.AdamW(net.parameters(), cfg["lr"], weight_decay=cfg["weight_decay"],
+                            fused=dev.type == "cuda")
     log, best, out = [], None, Path(a.out)
     state = compat.ROOT / "runs" / (a.config + ("-smoke" if a.smoke else "")) / "state.pt"
     state.parent.mkdir(parents=True, exist_ok=True)
@@ -172,23 +176,24 @@ def main() -> None:
             if old and done < old["done"]:
                 done += 1
                 continue
-            t0, n, tot, h, skip = time.time(), 0, np.zeros(2), None, 0
+            t0, n, tot, h, skip = time.time(), 0, torch.zeros(2, device=dev), None, 0
             if old:
                 skip, tot, h, old = old["n"], old["tot"], old["h"], None
             rng = random.Random(f"{cfg['seed']}-{done}")           # an epoch's order depends on nothing before it
             for g in opt.param_groups:
                 g["lr"] = cfg["lr"] * (1 - 0.9 * done / max(1, epochs - 1))
-            for b, start in windows(files, cfg["games"], cfg["window"], none_card, rng, cfg["early_off"]):
+            stream = windows(files, cfg["games"], cfg["window"], none_card, rng, cfg["early_off"])
+            for x, parcel in ahead(stream, dev.type == "cuda"):
                 if n < skip:                                       # already learned before the stop
                     n, t0 = n + 1, time.time()
                     continue
-                pl, vl, h, *_ = step(net, b, h, start, dev, cfg["loss_weight"])
+                pl, vl, h = step(net, x, parcel, h, dev, cfg["loss_weight"])
                 opt.zero_grad(set_to_none=True)
                 (pl + cfg["value_coef"] * vl).backward()
                 torch.nn.utils.clip_grad_norm_(net.parameters(), cfg["clip"])
                 opt.step()
                 n += 1
-                tot += pl.item(), vl.item()
+                tot += torch.stack([pl.detach(), vl.detach()])
                 steps += 1
                 if time.time() - saved > 300 or steps == a.stop_after:
                     keep(n, tot, h)
@@ -200,7 +205,7 @@ def main() -> None:
                     print(f"  epoch {done + 1} step {n} loss {tot[0] / n:.4f} value {tot[1] / n:.3f} "
                           f"{(n - skip) * cfg['games'] * cfg['window'] / (time.time() - t0):.0f} decisions/s", flush=True)
             done += 1
-            r = {"epoch": done, "sets": stage["sets"], "train_nll": tot[0] / max(n, 1), **evaluate(net, test, cfg, dev, none_card),
+            r = {"epoch": done, "sets": stage["sets"], "train_nll": tot[0].item() / max(n, 1), **evaluate(net, test, cfg, dev, none_card),
                  "without_early": evaluate(net, test, cfg, dev, none_card, 1.0),
                  "minutes": round((time.time() - t0) / 60, 1)}
             log.append(r)
@@ -210,7 +215,7 @@ def main() -> None:
                 stamp = {**checkpoint.engine_info(), **env.stamp}
                 path = checkpoint.save(out, cfg["family"], cfg["deck"], 0, net, stamp, {"kind": "imitation", "config": cfg, "log": log})
                 print("saved", path, flush=True)
-            keep(0, np.zeros(2), None)
+            keep(0, torch.zeros(2, device=dev), None)
 
 
 if __name__ == "__main__":

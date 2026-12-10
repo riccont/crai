@@ -17,6 +17,7 @@ from multiprocessing import shared_memory
 
 import numpy as np
 
+from hog26 import compat
 from hog26 import env as E
 
 GHOST = -1                                       # an opponent driven by a recorded script, not a network
@@ -146,6 +147,7 @@ class _Slot:
 
 def _worker(conn, name: str, layout: dict, mine: list[list[int]], reward: dict | None) -> None:
     shm = shared_memory.SharedMemory(name=name)
+    compat.full_speed(helper=True)
     try:
         views = _views(layout, shm.buf)
         slots = {i: _Slot(i, views, reward) for group in mine for i in group}
@@ -287,6 +289,15 @@ class Arena:
         self.close()
 
 
+@contextmanager
+def playing(dev):
+    """Around a whole stretch of play: the weights are then turned to half precision once, not at every decision. They must
+    not change inside."""
+    import torch
+    with torch.no_grad(), torch.autocast(dev.type, torch.bfloat16, enabled=dev.type == "cuda"):
+        yield
+
+
 class Player:
     """A network with one memory per env. This is how a model plays, in training and in evaluation."""
 
@@ -296,15 +307,29 @@ class Player:
         self.h = torch.zeros(1, n, net.hp["core"], device=self.dev)
 
     def act(self, obs: dict, rows: np.ndarray, start: np.ndarray):
-        """rows: env numbers. Returns actions, their log-probability, values, and all log-probabilities."""
+        """rows: env numbers. Returns actions, their log-probability and the values, as numpy arrays. The card is chosen
+        first and then its tile, so only the battles that play a card need a map."""
         import torch
-        with torch.no_grad():
-            o = {k: torch.as_tensor(x, device=self.dev)[:, None] for k, x in obs.items()}
-            at = torch.as_tensor(rows, device=self.dev)
-            s = torch.as_tensor(start, device=self.dev)[:, None]
-            with torch.autocast(self.dev.type, torch.bfloat16, enabled=self.dev.type == "cuda"):
-                logp, v, h = self.net(o, self.h[:, at], s)
-            self.h[:, at] = h.to(self.h.dtype)
-            logp = logp[:, 0]
+
+        from hog26 import model as M
+
+        def choose(logp):
             a = logp.argmax(-1) if self.greedy else torch.multinomial(logp.exp(), 1).squeeze(-1)
-            return a, logp.gather(-1, a[:, None]).squeeze(-1), v[:, 0], logp
+            return a, logp.gather(-1, a[:, None]).squeeze(-1)
+        with playing(self.dev):
+            b = M.prepare({k: x[:, None] for k, x in obs.items()}, start[:, None])
+            t = M.unload(*M.load(b.t | {"rows": np.asarray(rows, np.int64)}), self.dev)
+            at, b.t = t.pop("rows"), t
+            c = self.net.core(b, self.h[:, at])
+            self.h[:, at] = c.memory.to(self.h.dtype)
+            what, lp = choose(c.what)
+            what, lp, val = torch.stack([what.float(), lp, c.value]).cpu().numpy()
+            what = what.astype(np.int64)
+            act = np.where(what > M.SLOTS, what - M.SLOTS + M.SLOTS * M.N_TILES, 0)
+            on = np.flatnonzero((what > 0) & (what <= M.SLOTS))
+            if len(on):
+                w = M.Where(**M.unload(*M.load(M.pick(b, on, what[on] - 1)), self.dev))
+                tile, more = torch.stack([x.float() for x in choose(self.net.tiles(c, w))]).cpu().numpy()
+                act[on] = 1 + (what[on] - 1) * M.N_TILES + tile.astype(np.int64)
+                lp[on] += more
+            return act, lp, val

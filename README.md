@@ -50,7 +50,7 @@ Names are `<family>-<deck>-v<round>.pt`. See the [model guide](checkpoints/READM
 - **A league.** PPO against the generalist, earlier rounds, itself, and recorded human players.
 - **Evaluation with gates.** 1,000 games per matchup, half on each side, with 95% intervals. Opponents met in training are marked.
 
-**408,398 replays indexed · 144 cards in the engine · 1.5M parameters · 45 tests**
+**408,398 replays indexed · 144 cards in the engine · 1.5M parameters · 48 tests**
 
 ## Training flow
 

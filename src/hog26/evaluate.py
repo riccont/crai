@@ -23,7 +23,7 @@ import yaml
 
 from hog26 import checkpoint, compat, opponents
 from hog26 import env as E
-from hog26.arena import GHOST, Arena, Episode, Player
+from hog26.arena import GHOST, Arena, Episode, Player, playing
 
 
 def wilson(wins: int, n: int, z: float = 1.96) -> tuple[float, float]:
@@ -99,7 +99,7 @@ def run(path: Path, cfg: dict, data: Path, ckpt: Path, greedy: bool) -> tuple[di
     total = len(todo)
     random.Random(0).shuffle(todo)                                 # spreads the matchups over the run
     over, t0, told = [], time.time(), 0
-    with Arena(cfg["workers"], cfg["per_group"], lambda i: todo.pop() if todo else None) as a:
+    with Arena(cfg["workers"], cfg["per_group"], lambda i: todo.pop() if todo else None) as a, playing(dev):
         me = Player(net.eval(), a.n, dev, greedy)
         them = [Player(f, a.n, dev, greedy) for f in foes]
         sent = [False, False]
@@ -110,11 +110,11 @@ def run(path: Path, cfg: dict, data: Path, ckpt: Path, greedy: bool) -> tuple[di
                 s, v = a.group[g], a.v
                 rows = np.arange(s.start, s.stop)[v["live"][s]]
                 if len(rows):
-                    v["action"][rows, 0] = me.act(a.obs(rows, 0), rows, v["start"][rows])[0].cpu().numpy()
+                    v["action"][rows, 0] = me.act(a.obs(rows, 0), rows, v["start"][rows])[0]
                     for k, p in enumerate(them):
                         on = rows[v["net"][rows] == k]
                         if len(on):
-                            v["action"][on, 1] = p.act(a.obs(on, 1), on, v["start"][on])[0].cpu().numpy()
+                            v["action"][on, 1] = p.act(a.obs(on, 1), on, v["start"][on])[0]
                 a.send(g)
                 sent[g] = True
             if len(over) - told >= 500:
@@ -149,9 +149,10 @@ def main() -> None:
     ap.add_argument("model", help="a file in checkpoints/, or a path")
     ap.add_argument("--baseline", help="an earlier report (.json) that no matchup may fall behind")
     ap.add_argument("--games", type=int)
-    ap.add_argument("--greedy", action="store_true", help="always the first choice, for both players; default: sample")
+    ap.add_argument("--greedy", action="store_true", help="always the first choice (of card, then of tile), for both players; default: sample")
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
+    compat.full_speed()
     cfg = yaml.safe_load(open(compat.ROOT / "configs" / "eval.yaml", encoding="utf-8"))
     data, ckpt, out = compat.ROOT / "data", compat.ROOT / "checkpoints", compat.ROOT / "reports"
     if a.smoke:

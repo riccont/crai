@@ -4,10 +4,10 @@ deck: hog26
 seed: 1
 init: A-hog26-v0.pt          # --scratch ignores it (the ablation)
 generalist: B-general-v0.pt  # frozen; plays the meta, December and rare decks
-workers: 10
-per_group: 6                 # envs per worker in each of the two groups: 10 x 2 x 6 = 120 battles at once
+workers: 8
+per_group: 15                # envs per worker in each of the two groups: 8 x 2 x 15 = 240 battles at once
 rollout: 64                  # decisions per env between updates (16 s of battle)
-round_every: 100             # updates per saved round
+round_every: 50              # updates per saved round
 
 opponents:                   # shares of the battles
   general: 0.50              # the generalist on sampled decks: 25% with a December card, 5% any card and form
@@ -29,6 +29,6 @@ entropy: 0.003
 value_coef: 0.5
 grad_clip: 0.5
 target_kl: 0.03              # an update stops early past this
-critic_warmup: 8             # first updates train the value head alone
+critic_warmup: 4             # first updates train the value head alone
 anchor: 0.05                 # pull towards the imitation policy, falling to zero...
-anchor_updates: 400          # ...over this many updates
+anchor_updates: 200          # ...over this many updates

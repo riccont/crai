@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 from dataclasses import asdict, dataclass
 from importlib import metadata
 from pathlib import Path
@@ -86,3 +87,23 @@ def engine_stamp(battle, client: str) -> EngineStamp:
 
 def stamp_json(stamp: EngineStamp) -> str:
     return json.dumps(stamp.to_dict(), sort_keys=True)
+
+
+def full_speed(helper: bool = False) -> None:
+    """Windows 11 moves a process without a window to the slow cores. That costs training a quarter of its speed, so the
+    process says it is not background work. A ``helper`` also lets the main process go first. No effect elsewhere."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    class Throttling(ctypes.Structure):
+        _fields_ = [("version", wintypes.ULONG), ("control", wintypes.ULONG), ("state", wintypes.ULONG)]
+    k = ctypes.WinDLL("kernel32")
+    k.GetCurrentProcess.restype = wintypes.HANDLE
+    k.SetProcessInformation.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    x = Throttling(1, 1, 0)
+    k.SetProcessInformation(k.GetCurrentProcess(), 4, ctypes.byref(x), ctypes.sizeof(x))
+    if helper:
+        k.SetPriorityClass.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        k.SetPriorityClass(k.GetCurrentProcess(), 0x4000)          # below normal

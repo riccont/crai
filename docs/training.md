@@ -17,8 +17,8 @@ Recurrent behaviour cloning on 16-second windows, with memory carried through ea
 exact deck first, then the exact deck alone. The newer dataset counts double, lost games half.
 
 ## League (`configs/league.yaml`)
-Recurrent PPO, 120 battles at once. The value head trains alone for the first updates, and a pull towards the imitation policy
-fades out over 400 updates, so early mistakes do not erase what was learned from players.
+Recurrent PPO, 240 battles at once. The value head trains alone for the first updates, and a pull towards the imitation policy
+fades out over 200 updates, so early mistakes do not erase what was learned from players.
 
 | Opponent | Share | Notes |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ fades out over 400 updates, so early mistakes do not erase what was learned from
 | Earlier rounds | 15% | the ones beaten least come up most |
 | Itself | 15% | |
 
-A round is saved every 100 updates. Training win rates in `runs/league/log.jsonl` are only a guide. `--resume` continues a run.
+A round is saved every 50 updates. Training win rates in `runs/league/log.jsonl` are only a guide. `--resume` continues a run.
 
 ## Ablation
 `python -m hog26.league --scratch` trains the same league from random weights, to measure what imitation is worth.

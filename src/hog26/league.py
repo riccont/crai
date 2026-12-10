@@ -22,7 +22,7 @@ import yaml
 from hog26 import checkpoint, compat, opponents
 from hog26 import env as E
 from hog26 import model as M
-from hog26.arena import GHOST, Arena, Episode, Player
+from hog26.arena import GHOST, Arena, Episode, Player, playing
 from hog26.catalog import model_file_name
 
 SELF, GENERAL, PAST = 0, 1, 2                    # opponent network slots: itself, the generalist, then earlier rounds
@@ -96,23 +96,12 @@ class Rollout:
         self.obs = {k: np.zeros((n, steps, *arena.v[f"o_{k}"].shape[2:]), arena.v[f"o_{k}"].dtype) for k in arena.keys}
         self.start, self.done = np.zeros((n, steps), bool), np.zeros((n, steps), np.float32)
         self.rew, self.val = np.zeros((n, steps), np.float32), np.zeros((n, steps), np.float32)
-        self.act = torch.zeros(n, steps, dtype=torch.long, device=dev)
-        self.logp = torch.zeros(n, steps, device=dev)
-        self.ref = torch.zeros(n, steps, M.N_ACTIONS, dtype=torch.float16)         # the anchor's, kept off the GPU
+        self.act, self.logp = np.zeros((n, steps), np.int64), np.zeros((n, steps), np.float32)
         self.seat_net = np.full(n, GHOST - 1)
 
-    def foes(self, players: dict[int, Player], g: slice) -> None:
-        v, rows = self.a.v, np.arange(g.start, g.stop)
-        net = v["net"][g].copy()
-        start = v["start"][g] | (net != self.seat_net[g])          # a network that takes a seat over starts fresh
-        self.seat_net[g] = net
-        for k in np.unique(net[net != GHOST]):
-            on = rows[net == k]
-            a, *_ = players[int(k)].act(self.a.obs(on, 1), on, start[net == k])
-            v["action"][on, 1] = a.cpu().numpy()
-
-    def play(self, me: Player, anchor: Player | None, players: dict[int, Player]):
-        a, h0, over = self.a, me.h.clone(), []
+    def play(self, me: Player, players: dict[int, Player]):
+        """``me`` has two memories per env: the agent's, then those of the seats where it meets itself."""
+        a, h0, over, n = self.a, me.h[:, :self.a.n].clone(), [], self.a.n
 
         def finish(g, t):
             over.extend(a.wait(g))
@@ -122,79 +111,117 @@ class Rollout:
             for g in (0, 1):
                 if t:
                     finish(g, t - 1)
-                s = a.group[g]
-                rows, start = np.arange(s.start, s.stop), a.v["start"][s].copy()
+                s, v = a.group[g], a.v
+                rows, start, net = np.arange(s.start, s.stop), v["start"][s].copy(), v["net"][s].copy()
+                fresh = start | (net != self.seat_net[s])          # a network that takes a seat over starts fresh
+                self.seat_net[s] = net
                 obs = a.obs(s, 0)
                 for k, x in obs.items():
                     self.obs[k][s, t] = x
                 self.start[s, t] = start
-                act, logp, val, _ = me.act(obs, rows, start)
-                if anchor:
-                    self.ref[s, t] = anchor.act(obs, rows, start)[3].clamp(min=-50).half().cpu()
-                self.act[s, t], self.logp[s, t] = act, logp
-                self.foes(players, s)
-                a.v["action"][s, 0], self.val[s, t] = act.cpu().numpy(), val.cpu().numpy()
+                same = net == SELF                                 # its own seats join its batch
+                both = {k: np.concatenate([x, v[f"o_{k}"][rows[same], 1]]) for k, x in obs.items()}
+                act, logp, val = me.act(both, np.concatenate([rows, n + rows[same]]), np.concatenate([start, fresh[same]]))
+                m = len(rows)
+                v["action"][s, 0], v["action"][rows[same], 1] = act[:m], act[m:]
+                self.act[s, t], self.logp[s, t], self.val[s, t] = act[:m], logp[:m], val[:m]
+                for k in np.unique(net[(net != GHOST) & ~same]):
+                    on = rows[net == k]
+                    v["action"][on, 1] = players[int(k)].act(a.obs(on, 1), on, fresh[net == k])[0]
                 a.send(g)
         for g in (0, 1):
             finish(g, self.steps - 1)
-        h, rows = me.h.clone(), np.arange(a.n)
-        last = me.act(a.obs(slice(None), 0), rows, a.v["start"].copy())[2].cpu().numpy()
+        h = me.h.clone()
+        last = me.act(a.obs(slice(None), 0), np.arange(n), a.v["start"].copy())[2]
         me.h = h                                                   # valuing the next state is not a step
         return h0, last, over
 
+    def batch(self, at: np.ndarray, **more):
+        """The decisions of envs ``at``, ready for the GPU."""
+        return M.ready({k: x[at] for k, x in self.obs.items()}, self.start[at], self.act[at],
+                       np.ones((len(at), self.steps), bool), self.dev.type == "cuda",
+                       **{k: x[at].reshape(len(at) * self.steps, *x.shape[2:]) for k, x in more.items()})
 
-def update(net, opt, roll: Rollout, h0, last, cfg: dict, anchor: float, critic_only: bool, rng) -> dict:
+
+class Anchor:
+    """The imitation policy, asked after each rollout about the decisions made in it, whole sequences at a time."""
+
+    def __init__(self, net, n: int, dev):
+        self.net, self.h = net, torch.zeros(1, n, net.hp["core"], device=dev)
+
+    @torch.no_grad()
+    def see(self, roll: Rollout, size: int):
+        n, t = roll.act.shape
+        what, where = torch.zeros(n * t, 1 + M.SLOTS + M.BUTTONS, device=roll.dev), []
+        place, count = np.full(n * t, -1, np.int64), 0
+        parts = [np.arange(i, min(i + size, n)) for i in range(0, n, size)]
+        for at, b in zip(parts, M.ahead(roll.batch(at) for at in parts)):
+            _, c, tiles, w, _ = self.net.score(*b, self.h[:, at[0]:at[-1] + 1], roll.dev)
+            self.h[:, at[0]:at[-1] + 1] = c.memory.to(self.h.dtype)
+            what[at[0] * t:(at[-1] + 1) * t] = c.what
+            act = roll.act[at].reshape(-1)
+            on = at[0] * t + np.flatnonzero((act > 0) & (act <= M.SLOTS * M.N_TILES))
+            place[on] = count + np.arange(len(on))
+            count += len(on)
+            where.append(tiles)
+        return what, torch.cat(where), place.reshape(n, t)
+
+
+def update(net, opt, roll: Rollout, h0, last, cfg: dict, anchor: float, ref, critic_only: bool, rng) -> dict:
+    """The entropy and the distance to the anchor have two parts, like the policy: over what to do, exactly, and over the
+    tile for the card that was played. The second is right on average, since cards come up as often as they are played."""
     adv = gae(roll.rew, roll.done, roll.val, last, cfg["gamma"], cfg["lambda"])
-    ret = torch.as_tensor(adv + roll.val, device=roll.dev)
-    adv_t = torch.as_tensor((adv - adv.mean()) / (adv.std() + 1e-8), device=roll.dev)
+    more = {"adv": ((adv - adv.mean()) / (adv.std() + 1e-8)).astype(np.float32), "ret": (adv + roll.val).astype(np.float32),
+            "old": roll.logp, "row": np.arange(adv.size).reshape(adv.shape)}
+    if ref:
+        more["place"] = ref[2]
     for name, p in net.named_parameters():
         p.requires_grad_(not critic_only or name.startswith(("value.", "critic_scalars.")))
     tot, n, stop = defaultdict(float), 0, False
-    for _ in range(cfg["epochs"]):
-        order = rng.permutation(len(adv))
-        for i in range(0, len(order), cfg["batch_envs"]):
-            at = np.sort(order[i:i + cfg["batch_envs"]])
-            g = torch.as_tensor(at, device=roll.dev)
-            o = {k: torch.as_tensor(x[at], device=roll.dev) for k, x in roll.obs.items()}
-            with torch.autocast(roll.dev.type, torch.bfloat16, enabled=roll.dev.type == "cuda"):
-                logp, v, _ = net(o, h0[:, g], torch.as_tensor(roll.start[at], device=roll.dev))
-            ratio = (logp.gather(-1, roll.act[g][..., None]).squeeze(-1) - roll.logp[g])
-            with torch.no_grad():
-                kl = (ratio.exp() - 1 - ratio).mean().item()
-            vl = torch.nn.functional.smooth_l1_loss(v, ret[g])
-            loss = cfg["value_coef"] * vl
-            p = logp.exp()
-            ent = -(p * logp.clamp(min=-50)).sum(-1).mean()
-            if not critic_only:
-                if kl > 1.5 * cfg["target_kl"]:
-                    stop = True
-                    break
-                r, x = ratio.exp(), adv_t[g]
-                pl = -torch.minimum(r * x, r.clamp(1 - cfg["clip"], 1 + cfg["clip"]) * x).mean()
-                loss = loss + pl - cfg["entropy"] * ent
-                tot["policy"] += pl.item()
-                if anchor > 0:
-                    ref = roll.ref[at].to(roll.dev).float()
-                    q = ref.exp()
-                    away = (q * (ref - logp.clamp(min=-50))).sum(-1).mean()
-                    loss = loss + anchor * away
-                    tot["anchor_kl"] += away.item()
-            opt.zero_grad(set_to_none=True)
-            loss.backward()
-            norm = torch.nn.utils.clip_grad_norm_(net.parameters(), cfg["grad_clip"])
-            if not torch.isfinite(norm):
-                raise RuntimeError("the gradient is not finite")
-            opt.step()
-            n += 1
-            for k, x in dict(value=vl.item(), entropy=ent.item(), kl=kl, grad=norm.item()).items():
-                tot[k] += x
-        if stop:
+    cuts = [np.sort(order[i:i + cfg["batch_envs"]]) for order in (rng.permutation(len(adv)) for _ in range(cfg["epochs"]))
+            for i in range(0, len(adv), cfg["batch_envs"])]
+    feed = M.ahead(roll.batch(at, **more) for at in cuts)
+    for at, b in zip(cuts, feed):
+        lp, c, where, w, y = net.score(*b, h0[:, torch.from_numpy(at).to(roll.dev)], roll.dev)
+        ratio, size = lp - y["old"], len(lp)
+        kl = (ratio.detach().exp() - 1 - ratio.detach()).mean()
+        vl = torch.nn.functional.smooth_l1_loss(c.value, y["ret"])
+        loss = cfg["value_coef"] * vl
+
+        def spread(q, logq, logp):                                 # sum of q (log q - log p) over the choices
+            return (q * (logq.clamp(min=-50) - logp.clamp(min=-50))).sum()
+        zero = torch.zeros((), device=roll.dev)
+        ent = -(spread(c.what.exp(), c.what, zero) + spread(where.exp(), where, zero)) / size
+        seen = {"value": vl, "entropy": ent, "kl": kl}
+        if not critic_only:
+            r, x = ratio.exp(), y["adv"]
+            pl = -torch.minimum(r * x, r.clamp(1 - cfg["clip"], 1 + cfg["clip"]) * x).mean()
+            loss = loss + pl - cfg["entropy"] * ent
+            seen["policy"] = pl
+            if ref:
+                q, qt = ref[0][y["row"]], ref[1][y["place"][w.rows]]
+                away = (spread(q.exp(), q, c.what) + spread(qt.exp(), qt, where)) / size
+                loss = loss + anchor * away
+                seen["anchor_kl"] = away
+        if not critic_only and kl.item() > 1.5 * cfg["target_kl"]:
+            stop = True
             break
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        seen["grad"] = torch.nn.utils.clip_grad_norm_(net.parameters(), cfg["grad_clip"])
+        names, x = list(seen), torch.stack([v.detach().float() for v in seen.values()]).tolist()
+        if not np.isfinite(x[-1]):
+            raise RuntimeError("the gradient is not finite")
+        opt.step()
+        n += 1
+        for k, v in zip(names, x):
+            tot[k] += v
+    feed.close()
     for p in net.parameters():
         p.requires_grad_(True)
     var = float(np.var(adv + roll.val))
     return {k: round(x / max(n, 1), 5) for k, x in tot.items()} | {
-        "steps": n, "explained": round(1 - float(np.var(adv)) / max(var, 1e-8), 3)}
+        "steps": n, "early_stop": stop, "explained": round(1 - float(np.var(adv)) / max(var, 1e-8), 3)}
 
 
 def digest(path: Path) -> str:
@@ -206,9 +233,11 @@ def main() -> None:
     ap.add_argument("--smoke", action="store_true", help="two tiny updates, end to end, on the smoke data")
     ap.add_argument("--scratch", action="store_true", help="the ablation: random weights, no imitation, no anchor")
     ap.add_argument("--resume", action="store_true")
-    ap.add_argument("--updates", type=int, default=2000)
+    ap.add_argument("--updates", type=int, default=1000)
     ap.add_argument("--name", help="run name, default the mode; checkpoints of a scratch run stay in its run folder")
     a = ap.parse_args()
+    compat.full_speed()
+    torch.set_float32_matmul_precision("high")
     cfg = yaml.safe_load(open(compat.ROOT / "configs" / "league.yaml", encoding="utf-8"))
     data, ckpt = compat.ROOT / "data", compat.ROOT / "checkpoints"
     name = a.name or ("smoke" if a.smoke else "scratch" if a.scratch else "league")
@@ -236,7 +265,7 @@ def main() -> None:
     else:
         net = checkpoint.load(ckpt / cfg["init"], probe, dev)[0]
         anchor = checkpoint.load(ckpt / cfg["init"], probe, dev)[0].eval()
-    opt = torch.optim.Adam(net.parameters(), cfg["lr"], eps=1e-5)
+    opt = torch.optim.Adam(net.parameters(), cfg["lr"], eps=1e-5, fused=dev.type == "cuda")
     rounds: list[str] = [] if a.scratch else [cfg["init"]]
     first, games, decisions = 0, 0, 0
     if a.resume:
@@ -257,7 +286,7 @@ def main() -> None:
     def find(n: str) -> Path:
         return save_to / n if (save_to / n).exists() else ckpt / n
     n_envs = 2 * cfg["workers"] * cfg["per_group"]
-    players: dict[int, Player] = {SELF: Player(net, n_envs, dev), GENERAL: Player(general, n_envs, dev)}
+    players: dict[int, Player] = {GENERAL: Player(general, n_envs, dev)}
     env = E.make()
 
     def load_past() -> None:
@@ -272,15 +301,17 @@ def main() -> None:
     with Arena(cfg["workers"], cfg["per_group"], match, cfg["reward"]) as arena, \
             open(run / "log.jsonl", "a", encoding="utf-8") as log:
         roll = Rollout(arena, cfg["rollout"], dev)
-        me, ref = Player(net, arena.n, dev), Player(anchor, arena.n, dev) if anchor else None
+        me, guide = Player(net, 2 * arena.n, dev), Anchor(anchor, arena.n, dev) if anchor else None
         for u in range(first + 1, a.updates + 1):
             t0 = time.time()
             net.eval()
             pull = cfg["anchor"] * max(0.0, 1 - u / cfg["anchor_updates"])
-            h0, last, over = roll.play(me, ref if pull > 0 else None, players)
+            with playing(dev):
+                h0, last, over = roll.play(me, players)
             t1 = time.time()
+            ref = guide.see(roll, cfg["batch_envs"]) if guide and pull > 0 else None
             net.train()
-            r = update(net, opt, roll, h0, last, cfg, pull, u <= cfg["critic_warmup"], nprng)
+            r = update(net, opt, roll, h0, last, cfg, pull, ref, u <= cfg["critic_warmup"], nprng)
             match.note(over)
             games, decisions = games + len(over), decisions + arena.n * cfg["rollout"]
             by = defaultdict(list)
