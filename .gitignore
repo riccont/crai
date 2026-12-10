@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+*.log
+/data/
+/runs/
+/checkpoints/
+/cache/
+/reports/*.json
+!.gitkeep
+*.egg-info/

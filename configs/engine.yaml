@@ -1,0 +1,20 @@
+# The engine this project runs on. Upgrade RoyaleSim and RoyaleGym together (docs/UPGRADE_ENGINE.md);
+# hog26.compat.check() refuses to run when the installed versions differ from these pins.
+packages:
+  royalesim: "0.1.68"
+  royalegym: "0.1.36"
+  royalelearn: "0.5.27"
+  royaleimitate: "0.2.18"
+
+# Which client's data the battles run: royalesim.client_arms(client) gives the calibration overrides.
+# "17.456-20261207" = game build 172612006 with its Season 90 content (card table cards-172612006-20261207.1).
+client: "17.456-20261207"
+
+# Command delay in ticks (20 Hz), identical for both sides, set BEFORE reset (tests/test_delay.py proves it applies).
+# RoyaleSim documents 21-22 as measured on the live client; the spec asks for 20-30.
+command_delay_ticks: 21
+
+# Card and crown-tower levels for every battle and every eval (fixed across evals). Ladder games in the replays are
+# mostly at 15-16; data/levels_report decides the final value (see README).
+card_level: 16
+tower_level: 16

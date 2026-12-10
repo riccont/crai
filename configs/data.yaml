@@ -1,0 +1,26 @@
+# Data pipeline (python -m hog26.data index; python -m hog26.data select). Engine pins: configs/engine.yaml.
+datasets:                      # weight: a sample's weight in imitation; the newer IL_Replay_1115 counts more
+  IL_Replay_1115: {weight: 2.0}
+  IL_Replay:      {weight: 1.0}
+eval_fraction: 0.10            # held out by replay_tag (both sides and every action of a battle stay together)
+split_salt: hog26-v1
+hp_tolerance: 1000             # "exact" tier: every final tower HP within this of the record
+end_lag_ticks: 91             # the replays' end marker trails the last tick: regulation ends on replay tick 3691 (engine 3600)
+slack_ticks: 10                # a play refused only for elixir is retried for up to this many ticks
+sets:
+  specialist:                  # the exact deck, forms included: the IL warm start of A-hog26
+    deck: exact
+    tier: executed             # reject < executed < crowns < exact; see hog26.data.resim
+  pretrain:                    # near variants (>= 6 of the 8 cards, any forms), not the exact deck
+    min_overlap: 6
+    tier: executed
+  ghosts:                      # meta opponents' scripts, replayed open-loop against the agent
+    dataset: IL_Replay_1115
+    sample: 6000
+    tier: crowns
+    seed: 115
+  general:                     # both sides of meta matches, any deck: B-general. Never a match drawn for the ghosts
+    dataset: IL_Replay_1115
+    matches: 10000
+    tier: executed
+    seed: 116

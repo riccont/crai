@@ -1,0 +1,88 @@
+"""The version adapter: the one place that knows which RoyaleSim / RoyaleGym this project runs on.
+
+Every run calls ``check()`` first. It compares the installed packages with the pins in ``configs/engine.yaml`` and
+stops with a clear message on any mismatch (RoyaleSim and RoyaleGym are upgraded together: see
+``docs/UPGRADE_ENGINE.md``). ``engine_stamp()`` is what every checkpoint and eval report records, so a number is
+always tied to the engine, the card table and its hash it was measured on.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import asdict, dataclass
+from importlib import metadata
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+ENGINE_CONFIG = ROOT / "configs" / "engine.yaml"
+PACKAGES = ("royalesim", "royalegym", "royalelearn", "royaleimitate")
+
+
+class EngineMismatch(RuntimeError):
+    """The installed engine is not the one this project is pinned to."""
+
+
+def pins(path: Path = ENGINE_CONFIG) -> dict:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def installed() -> dict[str, str | None]:
+    out = {}
+    for name in PACKAGES:
+        try:
+            out[name] = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            out[name] = None
+    return out
+
+
+def check(path: Path = ENGINE_CONFIG) -> dict:
+    """Fail fast if the installed packages are not the pinned ones; returns the pins."""
+    cfg = pins(path)
+    have = installed()
+    wrong = [f"{name}: pinned {want}, installed {have.get(name) or 'none'}"
+             for name, want in cfg["packages"].items() if have.get(name) != want]
+    if wrong:
+        raise EngineMismatch(
+            "the installed engine is not the pinned one:\n  " + "\n  ".join(wrong)
+            + "\nUpgrade RoyaleSim and RoyaleGym together and re-pin with the upgrade-engine procedure "
+              "(docs/UPGRADE_ENGINE.md), or install the pinned versions:\n  pip install "
+            + " ".join(f"{n}=={v}" for n, v in cfg["packages"].items()))
+    return cfg
+
+
+@dataclass(frozen=True)
+class EngineStamp:
+    """What a checkpoint or a report records about the engine it was made on."""
+    packages: dict
+    client: str
+    card_table: str
+    card_table_fnv1a64: str
+    catalogue_sha256: str
+    command_delay_ticks: tuple
+    card_level: int
+    tower_level: int
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def engine_stamp(battle, client: str) -> EngineStamp:
+    """The stamp of a live ``royalesim.Battle`` (made by ``hog26.engine``)."""
+    catalogue = battle.catalogue_json()
+    return EngineStamp(
+        packages=installed(),
+        client=client,
+        card_table=battle.card_table(),
+        card_table_fnv1a64=battle.card_table_fnv1a64(),
+        catalogue_sha256=hashlib.sha256(catalogue.encode() if isinstance(catalogue, str) else catalogue).hexdigest(),
+        command_delay_ticks=tuple(battle.command_delay_ticks()),
+        card_level=int(battle.card_level()),
+        tower_level=int(battle.tower_level()),
+    )
+
+
+def stamp_json(stamp: EngineStamp) -> str:
+    return json.dumps(stamp.to_dict(), sort_keys=True)

@@ -1,0 +1,10 @@
+Hog 2.6 Cycle Specialist
+Copyright 2026 the project's author.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This project is offline research only: it runs in the public RoyaleSim engine (RoyaleGym organisation), never
+against the real game, and ships no game binaries or assets.
+
+Data: VanguardX101/IL_Replay and A1A2CV3/IL_Replay_1115 on Hugging Face, used under their own terms and not
+redistributed here.

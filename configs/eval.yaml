@@ -1,0 +1,17 @@
+# Evaluation (python -m hog26.evaluate CHECKPOINT). Levels and delay are the fixed ones of configs/engine.yaml.
+games: 1000                  # per matchup and condition, half on each side
+seed: 20261210               # never used in training (hog26.league draws from its own)
+workers: 10
+per_group: 6
+generalist: B-general-v0.pt
+matchups:                    # in_training: the opponent (or its decks) was met while training; the report flags it
+  meta:             {kind: general, group: meta, in_training: true}
+  barbarian_king:   {kind: general, group: barbarian_king, in_training: true}
+  evo_archer_queen: {kind: general, group: evo_archer_queen, in_training: true}
+  ghosts_unseen:    {kind: ghosts, split: eval, in_training: false}
+  imitation:        {kind: model, file: A-hog26-v0.pt, in_training: true}
+early: [true, false]         # each matchup with the agent's early information on, and off. Opponents never have it
+gate:
+  matchup: meta
+  win_rate: 0.65             # the lower end of the 95% interval must reach it
+  regression: 0.03           # against --baseline REPORT: no matchup may drop by more, beyond the noise

@@ -1,0 +1,57 @@
+"""The league's arithmetic and bookkeeping."""
+import random
+
+import numpy as np
+
+from hog26.decks import Pool
+from hog26.league import PAST, Matchmaker, gae
+
+
+def test_advantages_stop_at_the_end_of_a_battle():
+    rew = np.array([[0.0, 1.0, 0.0, 0.0]])
+    done = np.array([[0.0, 1.0, 0.0, 0.0]])
+    val = np.array([[0.5, 0.25, 0.1, 0.2]])
+    g, lam = 0.9, 0.8
+    a = gae(rew, done, val, np.array([0.3]), g, lam)[0]
+    d = [g * 0.25 - 0.5, 1 - 0.25, g * 0.2 - 0.1, g * 0.3 - 0.2]
+    assert np.allclose(a, [d[0] + g * lam * d[1], d[1], d[2] + g * lam * d[3], d[3]])
+
+
+def deck(*first):
+    rest = ("Knight", "Archer", "Giant", "Musketeer", "Fireball", "Arrows", "MiniPekka", "Minions")
+    return list(first) + [f"{c}:base" for c in rest[: 8 - len(first)]]
+
+
+def pool():
+    rows = [{"dataset": "IL_Replay_1115", "deck0": deck("ArcherQueen:base", "Bats:evolution", "Zap:base"),
+             "deck1": deck(), "tower0": "", "tower1": "Cannoneer"}] * 5
+    return Pool(rows, {"ArcherQueen"})
+
+
+def test_the_pool_builds_december_decks_and_keeps_their_share():
+    p, rng = pool(), random.Random(0)
+    assert "BarbarianKing:base" in p.new["barbarian_king"][0][0][0]
+    assert {"ArcherQueen:evolution", "Bats:evolution"} <= set(p.new["evo_archer_queen"][0][0][0])
+    groups = [p.sample(rng)[0] for _ in range(4000)]
+    share = sum(g in p.new for g in groups) / len(groups)
+    assert abs(share - 0.25) < 0.03
+
+
+def test_the_matchmaker_keeps_the_configured_shares_and_meets_hard_rounds_more():
+    cfg = dict(opponents=dict(general=.5, past=.15, mirror=.15, ghosts=.2), past_slots=2, agent_early_off=.3,
+               opponent_early_off=.5)
+    m = Matchmaker(cfg, pool(), [], random.Random(1))
+    assert not any(m(0).label.startswith(("past", "ghosts")) for _ in range(200))        # none available yet
+    for name, out in (("a", 1), ("b", -1)):
+        m.note([{"label": f"past/{name}", "outcome": out, "loaded": 0}] * 50)
+    picks = [m.pick_past(["a", "b", "c"]) for _ in range(200)]
+    assert all(p[0] == "c" for p in picks) and sum(p[1] == "b" for p in picks) > 150
+    m.past = ["b"]
+    eps = [m(0) for _ in range(4000)]
+    assert abs(sum(e.net == PAST for e in eps) / 4000 - 0.15 / 0.8) < 0.03
+    assert abs(sum(not e.agent.early for e in eps) / 4000 - 0.3) < 0.03
+    assert abs(sum(e.agent_team for e in eps) / 4000 - 0.5) < 0.04
+    m.loaded += 1
+    n = len(m.recent["past/b"])
+    m.note([{"label": "past/b", "outcome": 1, "loaded": 0}])                             # played across a slot change
+    assert len(m.recent["past/b"]) == n

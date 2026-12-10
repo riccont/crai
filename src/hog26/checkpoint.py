@@ -1,0 +1,37 @@
+"""Checkpoints: weights, the model's shape, and everything needed to know what they were trained on."""
+from __future__ import annotations
+
+from dataclasses import asdict
+from pathlib import Path
+
+import torch
+
+from hog26 import compat
+from hog26.catalog import model_file_name
+
+
+def save(path_dir: Path, family: str, deck: str, round_: int, net, stamp: dict, info: dict) -> Path:
+    path_dir.mkdir(parents=True, exist_ok=True)
+    path = path_dir / model_file_name(family, deck, round_)
+    torch.save({"model": net.state_dict(), "hp": net.hp, "env": stamp, "info": info, "round": round_}, path)
+    return path
+
+
+def engine_info() -> dict:
+    from hog26 import engine
+    st = engine.make_battle(["Knight"]).stamp
+    return asdict(st)
+
+
+def load(path, env, device="cpu"):
+    """Refuses a checkpoint made on another card table: its card ids would mean other cards."""
+    from hog26.model import Policy
+    c = torch.load(path, map_location="cpu", weights_only=False)
+    now = engine_info()
+    if c["env"].get("card_table_fnv1a64") != now["card_table_fnv1a64"]:
+        raise compat.EngineMismatch(f"{path} was trained on {c['env'].get('card_table')}, this engine runs "
+                                    f"{now['card_table']}; see docs/UPGRADE_ENGINE.md")
+    hp = dict(c["hp"])
+    net = Policy(hp.pop("sizes"), c["model"]["stats"], hp.pop("n_units"), **hp)
+    net.load_state_dict(c["model"])
+    return net.to(device), c

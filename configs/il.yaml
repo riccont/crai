@@ -1,0 +1,16 @@
+# Imitation warm start (python -m hog26.il): pretrain on near variants, then the exact deck. Result: A-hog26-v0.pt
+family: A
+deck: hog26
+test: specialist      # the set whose held-out games are reported
+seed: 1
+window: 64            # decisions per training window (16 s); memory carries across windows of one game
+games: 24             # games trained side by side
+lr: 3.0e-4
+weight_decay: 0.01
+clip: 1.0
+loss_weight: 0.5      # lost games count half: their plays are still mostly good
+early_off: 0.3        # share of games trained with early information switched off (hog26.obs)
+value_coef: 0.25      # the critic learns who won, so PPO does not start blind
+stages:
+  - {sets: [pretrain, specialist], epochs: 3}
+  - {sets: [specialist], epochs: 6}
