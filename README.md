@@ -1,44 +1,128 @@
-# Hog 2.6 Cycle Specialist (offline, RoyaleSim)
+<p align="center">
+  <img src="docs/assets/logo.svg" width="200" alt="CRAI logo: a crown drawn as a small network">
+</p>
+<h1 align="center">CRAI</h1>
+<p align="center"><strong>One deck, learned from real matches and sharpened in self-play.</strong></p>
+<p align="center">A Hog 2.6 Cycle specialist for Clash Royale, trained and played entirely offline in a simulator.</p>
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="Apache 2.0"></a>
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB.svg" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/Learning-IL_%2B_PPO_league-EE4C2C.svg" alt="Imitation learning and a PPO league">
+  <img src="https://img.shields.io/badge/Engine-RoyaleSim_0.1.68-2ea44f.svg" alt="RoyaleSim 0.1.68">
+  <img src="https://img.shields.io/badge/Play-offline_only-critical.svg" alt="Offline only">
+</p>
+<p align="center">
+  <a href="docs/getting_started.md">Installation</a> ·
+  <a href="docs/training.md">Training</a> ·
+  <a href="RESULTS.md">Results</a> ·
+  <a href="checkpoints/README.md">Models</a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="PROGRESS.md">Progress</a>
+</p>
 
-A specialist agent for Hog 2.6 Cycle (Hog Rider, Hero Musketeer, Ice Golem, Ice Spirit, Evo Skeletons, Evo Cannon,
-Fireball, The Log), trained 100% offline in the public RoyaleSim engine. Research only: no game client, no emulator,
-no online play, no game binaries.
+<p align="center">
+  <img src="docs/assets/battles.gif" width="948" alt="Six battles side by side, drawn as simple shapes from the simulator's state">
+</p>
+<p align="center"><sub>Six recorded Hog 2.6 matches (blue) replayed in RoyaleSim with the 21-tick delay, each ending with its real crown score.<br>These are human players, not the model.</sub></p>
 
-Status: early. See `PROGRESS.md`.
+> [!NOTE]
+> **Status, 10 December 2026: the first model is in training.** The whole pipeline runs end to end, but no trained model
+> has been evaluated yet, so this page quotes no win rates. They will appear in [RESULTS.md](RESULTS.md).
 
-## Setup
-Python 3.12, then:
-```
-python -m venv .venv
-.venv\Scripts\python -m pip install torch --index-url https://download.pytorch.org/whl/cu128
-.venv\Scripts\python -m pip install -e .[dev]
-.venv\Scripts\python -m pytest
-```
-
-## Engine
-Pinned in `configs/engine.yaml` (RoyaleSim 0.1.68, RoyaleGym 0.1.36, client 17.456-20261207). `hog26.compat.check()`
-refuses to run on other versions; `docs/UPGRADE_ENGINE.md` is the upgrade procedure. The command delay (21 ticks) is set
-before every reset and `tests/test_delay.py` measures it in the engine.
-
-## Reproduce
-Each step takes `--smoke` for a tiny end-to-end run (run them in this order).
-```
-python -m hog26.data index
-python -m hog26.data select
-python -m hog26.data cache --sets specialist pretrain general
-python -m hog26.il                          # A-hog26-v0.pt, imitation
-python -m hog26.il --config il_general      # B-general-v0.pt, the frozen generalist
-python -m hog26.league                      # A-hog26-v1.pt, v2, ...; --resume to go on
-python -m hog26.league --scratch            # the ablation without imitation
-python -m hog26.evaluate A-hog26-v1.pt      # reports/A-hog26-v1.md
-```
-Early information: by default the agent is trained to use enemy plays shortly before they land, which no player can see.
-Reports list results with it ("early") and without it ("fair"); only "fair" compares with human play.
+**The deck:** Hog Rider · Musketeer (Hero) · Ice Golem · Ice Spirit · Skeletons (Evo) · Cannon (Evo) · Fireball · The Log
 
 ## Models
-Named `<family>-<deck>-v<round>.pt`: `A-hog26-v<round>.pt` (the specialist; imitation warm start = v0) and
-`B-general-v<round>.pt` (the frozen generalist). Full metadata (engine stamp, card-table hash, delay, levels, data) is
-inside each checkpoint.
+
+| File | Role | Learns from | Status |
+| --- | --- | --- | --- |
+| `A-hog26-v0.pt` | Hog 2.6 specialist, imitation only | 10,374 validated match sides (1,143 more held out) | data being built |
+| `B-general-v0.pt` | Generalist that plays any deck; the frozen sparring partner | up to 20,000 more match sides | queued |
+| `A-hog26-v1.pt`, `v2`, ... | Hog 2.6 specialist, one file per league round | the league | after v0 and B |
+
+Names are `<family>-<deck>-v<round>.pt`. See the [model guide](checkpoints/README.md).
+
+## Features
+
+- **Validated replays.** Two public datasets become one format. A match is used only if its plays can be carried out again in the engine.
+- **The real delay.** A card lands 21 ticks (about 1 second) after the tap, for both sides. It is set before every battle, and a test measures it.
+- **One input format.** Training, evaluation and play build the model's input with the same code, and tests compare them value by value.
+- **December's cards.** The Barbarian King and the Evo Archer Queen appear in a quarter of the battles against the generalist.
+- **A league.** PPO against the generalist, earlier rounds, itself, and recorded human players.
+- **Evaluation with gates.** 1,000 games per matchup, half on each side, with 95% intervals. Opponents met in training are marked.
+
+**408,398 replays indexed · 144 cards in the engine · 1.5M parameters · 43 tests**
+
+## Training flow
+
+```mermaid
+flowchart LR
+    R[Replay datasets] --> V[Validation in RoyaleSim]
+    V --> S[What the player saw and did]
+    S --> A0[Imitation: A-hog26-v0]
+    S --> B[Generalist: B-general-v0]
+    A0 --> L[PPO league]
+    B --> L
+    G[Recorded players] --> L
+    D[Meta and December decks] --> L
+    L -->|a new round| L
+    L --> E[Evaluation and gates]
+```
+
+1. **Imitation.** A recurrent policy learns from near variants of the deck, then from the exact deck.
+2. **League.** It plays the generalist (50%), recorded players (20%), earlier rounds (15%) and itself (15%). The reward is the result and the crowns, with small terms for tower damage and elixir trades.
+3. **Evaluation.** A round passes when the 95% interval against the generalist on meta decks starts at 65% or higher, and no matchup has fallen behind an earlier report.
+
+## Quick start
+
+You need Python 3.12; a CUDA GPU is strongly recommended. From the repository root:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cu128
+.\.venv\Scripts\python.exe -m pip install -e .[dev]
+.\.venv\Scripts\python.exe -m pytest
+```
+
+The [installation guide](docs/getting_started.md) covers the datasets and a small end-to-end run. The
+[training guide](docs/training.md) has every command in order.
+
+## What is here
+
+| Path | What it is |
+| --- | --- |
+| `src/hog26/data/` | Dataset adapters, validation by re-simulation, set selection, training cache |
+| `src/hog26/obs.py`, `env.py`, `arena.py` | The model's input, the battle environment, many battles at once |
+| `src/hog26/model.py`, `il.py`, `league.py` | The recurrent policy, imitation, the PPO league |
+| `src/hog26/evaluate.py` | Matchups, intervals, gates and reports |
+| `configs/` | Engine pins, deck, data, training and evaluation settings |
+| `tests/` | Delay, catalogue, data, input format, model, league and evaluation checks |
+
+## Documentation
+
+| Guide | Contents |
+| --- | --- |
+| [Getting started](docs/getting_started.md) | Requirements, datasets, first run |
+| [Training](docs/training.md) | Every stage, its command and its output |
+| [Architecture](docs/architecture.md) | Input, policy, league and source map |
+| [Results](RESULTS.md) | Data numbers now, model evaluations when they exist |
+| [Models](checkpoints/README.md) | Names, contents and loading |
+| [Upgrading the engine](docs/UPGRADE_ENGINE.md) | Moving to a new RoyaleSim, and what it still lacks |
+
+## Known limits
+
+- **Early information.** By default the model is also trained to use enemy plays shortly before they land and where enemy
+  spells will hit. No player can see that. Reports give results with it (`early`) and without it (`fair`); only `fair`
+  compares with human play.
+- **Balance.** RoyaleSim 0.1.68 does not have the balance update of 8 December 2026.
+- **Recorded players do not react.** They repeat what they did in their own match, so they test defence more than strategy.
+
+## Offline only
+
+> [!CAUTION]
+> **CRAI is a research project and must not be used in the real game**: not on ladder, not in tournaments, not on any
+> account. It plays only in a local simulator. Letting an AI play online for you is cheating and breaks Supercell's Terms of
+> Service. This repository has no game client, no game files and no tools to control a device.
 
 ## License
-Apache-2.0. See `NOTICE` for the data sources.
+
+[Apache-2.0](LICENSE). Data sources are in [NOTICE](NOTICE). Not affiliated with or endorsed by Supercell.
