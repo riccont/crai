@@ -28,6 +28,7 @@ must also end with the recorded crowns.
 | specialist | the exact deck, forms included | 13,550 | 6,181 | 5,558 | 623 |
 | pretrain | at least 6 of the 8 cards | 11,914 | 5,336 | 4,816 | 520 |
 | ghosts | recorded opponents | 6,000 | 1,823 | 1,650 | 173 |
+| general | both sides of meta matches, any deck (11 December) | 20,000 | 9,464 | 8,574 | 890 |
 
 More than half are rejected: without the original random state, a replayed battle can drift from the real one until a
 recorded play is no longer possible. The split is by match, so a held-out match is held out of every set.
