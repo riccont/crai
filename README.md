@@ -26,8 +26,8 @@
 <p align="center"><sub>Six recorded Hog 2.6 matches (blue) replayed in RoyaleSim with the 21-tick delay, each ending with its real crown score.<br>These are human players, not the model.</sub></p>
 
 > [!NOTE]
-> **Status, 10 December 2026: the imitation model `A-hog26-v0` is trained.** On held-out matches it picks the human's card
-> 67.0% of the time. No model has played its full evaluation yet, so this page quotes no win rates. They will appear in
+> **Status, 11 December 2026: the imitation models `A-hog26-v0` and `B-general-v0` are trained.** On held-out matches they
+> pick the human's card 67.0% (Hog 2.6) and 63.5% (any deck) of the time; the league is next. No model has played its full evaluation yet, so this page quotes no win rates. They will appear in
 > [RESULTS.md](RESULTS.md).
 
 **The deck:** Hog Rider · Musketeer (Hero) · Ice Golem · Ice Spirit · Skeletons (Evo) · Cannon (Evo) · Fireball · The Log
@@ -37,7 +37,7 @@
 | File | Role | Learns from | Status |
 | --- | --- | --- | --- |
 | `A-hog26-v0.pt` | Hog 2.6 specialist, imitation only | 10,374 validated match sides (1,143 more held out) | trained |
-| `B-general-v0.pt` | Generalist that plays any deck; the frozen sparring partner | up to 20,000 more match sides | queued |
+| `B-general-v0.pt` | Generalist that plays any deck; the frozen sparring partner | 9,464 validated match sides of meta matches, plus the sets above | trained |
 | `A-hog26-v1.pt`, `v2`, ... | Hog 2.6 specialist, one file per league round | the league | after v0 and B |
 
 Names are `<family>-<deck>-v<round>.pt`. See the [model guide](checkpoints/README.md).

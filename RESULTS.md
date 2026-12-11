@@ -18,6 +18,20 @@ within 2 tiles of the human's.
 
 Early information (the opponent's play during the command delay) changes these numbers by at most 0.2 points.
 
+## B-general-v0, imitation (11 December 2026)
+
+The generalist, the league's frozen sparring partner. Six epochs: four on the general, pretrain and specialist sets together,
+then two on the general set. Measured on the held-out general matches (any deck):
+
+| Epoch | Same card | Tile within 2 |
+| --- | --- | --- |
+| 1 | 56.9% | 52.1% |
+| 3 | 61.2% | 58.5% |
+| 5 | 63.2% | 60.2% |
+| 6 | 63.5% | 60.7% |
+
+Without early information: 63.5% and 60.8%.
+
 ## Replay validation (10 December 2026)
 
 Every candidate match is played again in RoyaleSim 0.1.68. A side is kept when the engine accepts every recorded play; ghosts
