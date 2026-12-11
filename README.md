@@ -38,9 +38,9 @@
 | --- | --- | --- | --- |
 | `A-hog26-v0.pt` | Hog 2.6 specialist, imitation only | 10,374 validated match sides (1,143 more held out) | trained |
 | `B-general-v0.pt` | Generalist that plays any deck; the frozen sparring partner | 9,464 validated match sides of meta matches, plus the sets above | trained |
-| `A-hog26-v1.pt`, `v2`, ... | Hog 2.6 specialist, one file per league round | the league | after v0 and B |
+| `A-hog26-v100.pt`, `v200`, ... | Hog 2.6 specialist, named by its league updates, kept every 100 | the league | in training |
 
-Names are `<family>-<deck>-v<round>.pt`. See the [model guide](checkpoints/README.md).
+Names are `<family>-<deck>-v<update>.pt`. See the [model guide](checkpoints/README.md).
 
 ## Features
 
@@ -48,7 +48,7 @@ Names are `<family>-<deck>-v<round>.pt`. See the [model guide](checkpoints/READM
 - **The real delay.** A card lands 21 ticks (about 1 second) after the tap, for both sides. It is set before every battle, and a test measures it.
 - **One input format.** Training, evaluation and play build the model's input with the same code, and tests compare them value by value.
 - **December's cards.** The Barbarian King and the Evo Archer Queen appear in a quarter of the battles against the generalist.
-- **A league.** PPO against the generalist, earlier rounds, itself, and recorded human players.
+- **A league.** PPO against the generalist, earlier versions, itself, and recorded human players.
 - **Evaluation with gates.** 1,000 games per matchup, half on each side, with 95% intervals. Opponents met in training are marked.
 
 **408,398 replays indexed · 144 cards in the engine · 1.5M parameters · 50 tests**
@@ -65,13 +65,13 @@ flowchart LR
     B --> L
     G[Recorded players] --> L
     D[Meta and December decks] --> L
-    L -->|a new round| L
+    L -->|a new version| L
     L --> E[Evaluation and gates]
 ```
 
 1. **Imitation.** A recurrent policy learns from near variants of the deck, then from the exact deck.
-2. **League.** It plays the generalist (50%), recorded players (20%), earlier rounds (15%) and itself (15%). The reward is the result and the crowns, with small terms for tower damage and elixir trades.
-3. **Evaluation.** A round passes when the 95% interval against the generalist on meta decks starts at 65% or higher, and no matchup has fallen behind an earlier report.
+2. **League.** It plays the generalist (50%), recorded players (20%), earlier versions (15%) and itself (15%). The reward is the result and the crowns, with small terms for tower damage and elixir trades.
+3. **Evaluation.** A version passes when the 95% interval against the generalist on meta decks starts at 65% or higher, and no matchup has fallen behind an earlier report.
 
 ## Quick start
 

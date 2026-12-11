@@ -10,10 +10,13 @@ from hog26 import compat
 from hog26.catalog import model_file_name
 
 
-def save(path_dir: Path, family: str, deck: str, round_: int, net, stamp: dict, info: dict) -> Path:
+def save(path_dir: Path, family: str, deck: str, round_: int, net, stamp: dict, info: dict, name: str | None = None) -> Path:
+    """Written to a temporary file first, so a crash never leaves half a checkpoint."""
     path_dir.mkdir(parents=True, exist_ok=True)
-    path = path_dir / model_file_name(family, deck, round_)
-    torch.save({"model": net.state_dict(), "hp": net.hp, "env": stamp, "info": info, "round": round_}, path)
+    path = path_dir / (name or model_file_name(family, deck, round_))
+    tmp = path.with_suffix(".tmp")
+    torch.save({"model": net.state_dict(), "hp": net.hp, "env": stamp, "info": info, "round": round_}, tmp)
+    tmp.replace(path)
     return path
 
 

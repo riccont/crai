@@ -1,18 +1,20 @@
-# The league (python -m hog26.league): PPO from the imitation warm start. Result: A-hog26-v1.pt, v2, ...
+# The league (python -m hog26.league): PPO from the imitation warm start. Result: A-hog26-v100.pt, v200, ...
 family: A
 deck: hog26
 seed: 1
-init: A-hog26-v0.pt          # the start; rounds are numbered on from it. --scratch ignores it (the ablation)
+init: A-hog26-v0.pt          # the start; updates are counted on from its number. --scratch ignores it (the ablation)
 imitation: A-hog26-v0.pt     # the anchor
 generalist: B-general-v0.pt  # frozen; plays the meta, December and rare decks
 workers: 8
 per_group: 15                # envs per worker in each of the two groups: 8 x 2 x 15 = 240 battles at once
 rollout: 64                  # decisions per env between updates (16 s of battle)
-round_every: 50              # updates per saved round
+save_every: 100              # a numbered checkpoint, A-hog26-v<update>.pt; A-hog26-latest.pt after every update
+snap_every: 10               # a copy joins the past opponents...
+snap_keep: 6                 # ...which keep the newest this many, plus the imitation model
 
 opponents:                   # shares of the battles
   general: 0.50              # the generalist on sampled decks: 25% with a December card, 5% any card and form
-  past: 0.15                 # earlier rounds of this model, the ones it beats least first
+  past: 0.15                 # earlier versions of this model, the ones it beats least first
   mirror: 0.15               # itself
   ghosts: 0.20               # recorded meta players; the generalist takes over when the script ends
 past_slots: 2                # earlier rounds loaded at once

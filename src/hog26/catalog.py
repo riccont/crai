@@ -86,8 +86,8 @@ def resolve(spec: dict, battle) -> Deck:
 
 
 def model_file_name(family: str, deck_slug: str, round_: int) -> str:
-    """Checkpoint names: ``<family letter>-<deck slug>-v<round>.pt`` (e.g. A-hog26-v0.pt).
-    The round counts training rounds across the whole lineage (imitation warm start = v0)."""
+    """Checkpoint names: ``<family letter>-<deck slug>-v<update>.pt`` (e.g. A-hog26-v0.pt).
+    The number counts PPO updates across the whole lineage (imitation warm start = v0)."""
     if len(family) != 1 or not family.isalpha() or not family.isupper():
         raise ValueError(f"the family is one capital letter, got {family!r}")
     return f"{family}-{deck_slug}-v{int(round_)}.pt"

@@ -3,17 +3,18 @@
 No model is published yet: the first one is being prepared. Files will be listed here with their evaluation.
 
 ## Names
-`<family>-<deck>-v<round>.pt`
+`<family>-<deck>-v<update>.pt`
 
 | Name | Meaning |
 | --- | --- |
 | `A-hog26-v0.pt` | the Hog 2.6 specialist after imitation |
-| `A-hog26-v<n>.pt` | the specialist after league round n |
+| `A-hog26-v<n>.pt` | the specialist after n league updates, kept every 100 |
+| `A-hog26-latest.pt` | the specialist after the newest update |
 | `B-general-v0.pt` | the generalist, frozen as a sparring partner |
 
 ## Inside a file
 The weights, the network's shape, the engine versions and card-table hash, the delay, the training settings, and for league
-rounds the models it came from.
+versions the models it came from.
 
 ## Loading
 ```python

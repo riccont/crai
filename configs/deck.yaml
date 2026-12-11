@@ -1,7 +1,7 @@
 # The specialist's deck: names and forms only; ids, costs and kinds come from the engine catalogue at runtime
 # (hog26.catalog.resolve). Average elixir 2.6.
 name: hog26
-family: A          # checkpoint names: A-hog26-v<round>.pt
+family: A          # checkpoint names: A-hog26-v<update>.pt
 cards:
   - {card: HogRider,    form: base}
   - {card: Musketeer,   form: hero}

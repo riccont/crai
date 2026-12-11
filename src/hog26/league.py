@@ -1,6 +1,9 @@
 """python -m hog26.league [--smoke] [--resume] [--scratch]: recurrent PPO against a league of opponents.
 
-Every ``round_every`` updates a round is saved (A-hog26-v1.pt, v2, ...) and joins the opponents. The log
+A version is named by its update count, from the imitation warm start (v0): A-hog26-v1000.pt has had 1,000 PPO updates.
+After every update the policy is written to A-hog26-latest.pt, and every ``save_every`` updates a numbered checkpoint is
+kept. Every ``snap_every`` updates a copy joins the past opponents (runs/<name>/past), which keep the newest ``snap_keep``
+and the imitation model. The log
 (runs/<name>/log.jsonl) has a line per update: losses, and the results by opponent since the last line. Training win rates
 are only a guide: the policy explores, and the opponents change. ``hog26.evaluate`` gives the real numbers.
 """
@@ -25,11 +28,11 @@ from hog26 import model as M
 from hog26.arena import GHOST, Arena, Episode, Player, playing
 from hog26.catalog import model_file_name
 
-SELF, GENERAL, PAST = 0, 1, 2                    # opponent network slots: itself, the generalist, then earlier rounds
+SELF, GENERAL, PAST = 0, 1, 2                    # opponent network slots: itself, the generalist, then earlier versions
 
 
 class Matchmaker:
-    """Draws battles by the configured shares. Earlier rounds the agent beats least come up most, and a share of the
+    """Draws battles by the configured shares. Earlier versions the agent beats least come up most, and a share of the
     generalist's battles replays decks that beat the agent recently (counted apart, as ``hard/``)."""
 
     def __init__(self, cfg: dict, pool, scripts: list, rng: random.Random):
@@ -82,7 +85,7 @@ class Matchmaker:
         return (sum(self.recent[label]) + 1) / (len(self.recent[label]) + 2)
 
     def pick_past(self, names: list[str]) -> list[str]:
-        """The newest earlier round, then draws by how little the agent beats them."""
+        """The newest earlier version, then draws by how little the agent beats them."""
         if not names:
             return []
         out, rest = [names[-1]], names[:-1]
@@ -265,7 +268,8 @@ def main() -> None:
     run = compat.ROOT / "runs" / name
     if a.smoke:
         data, ckpt = data / "smoke", data / "smoke" / "checkpoints"
-        cfg |= {"workers": 2, "per_group": 1, "rollout": 16, "batch_envs": 2, "round_every": 2, "critic_warmup": 1,
+        cfg |= {"workers": 2, "per_group": 1, "rollout": 16, "batch_envs": 2, "save_every": 2, "snap_every": 1,
+                "snap_keep": 2, "critic_warmup": 1,
                 "generalist": cfg["init"]}                         # the smoke data has no generalist
         a.updates = 4
     if a.scratch:
@@ -281,16 +285,16 @@ def main() -> None:
     probe = E.make()
     stamp = {**checkpoint.engine_info(), **probe.stamp}
     general = checkpoint.load(ckpt / cfg["generalist"], probe, dev)[0].eval()
-    base = 0 if a.scratch else round_of(cfg["init"])           # rounds go on from the one the run starts from
+    base = 0 if a.scratch else round_of(cfg["init"])           # updates are counted on from the start's
     if a.scratch:
         net, anchor = M.build(probe).to(dev), None
     else:
         net = checkpoint.load(ckpt / cfg["init"], probe, dev)[0]
         anchor = checkpoint.load(ckpt / cfg["imitation"], probe, dev)[0].eval()
     opt = torch.optim.Adam(net.parameters(), cfg["lr"], eps=1e-5, fused=dev.type == "cuda")
-    rounds: list[str] = [] if a.scratch else \
-        [model_file_name(cfg["family"], cfg["deck"], k) for k in range(base + 1) if (ckpt / model_file_name(cfg["family"], cfg["deck"], k)).exists()]
-    first, games, decisions, beta = 0, 0, 0, cfg["anchor"]
+    past = run / "past"
+    rounds: list[str] = [] if a.scratch else [cfg["imitation"]]   # the past opponents: imitation, then the snapshots
+    first, games, decisions, beta = base, 0, 0, cfg["anchor"]
     if a.resume:
         st = torch.load(run / "state.pt", map_location=dev, weights_only=False)
         net.load_state_dict(st["model"])
@@ -309,7 +313,7 @@ def main() -> None:
     print(f"{len(scripts)} ghosts, {len(match.pool.meta)} meta decks, starting at update {first}", flush=True)
 
     def find(n: str) -> Path:
-        return save_to / n if (save_to / n).exists() else ckpt / n
+        return next((d / n for d in (past, save_to) if (d / n).exists()), ckpt / n)
     n_envs = 2 * cfg["workers"] * cfg["per_group"]
     players: dict[int, Player] = {GENERAL: Player(general, n_envs, dev)}
     env = E.make()
@@ -328,7 +332,8 @@ def main() -> None:
             open(run / "log.jsonl", "a", encoding="utf-8") as log:
         roll = Rollout(arena, cfg["rollout"], dev)
         me, guide = Player(net, 2 * arena.n, dev), Anchor(anchor, arena.n, dev) if anchor else None
-        for u in range(first + 1, a.updates + 1):
+        latest = f"{cfg['family']}-{cfg['deck']}-latest.pt"
+        for u in range(first + 1, base + a.updates + 1):
             t0 = time.time()
             net.eval()
             pull = beta
@@ -337,7 +342,7 @@ def main() -> None:
             t1 = time.time()
             ref = guide.see(roll, cfg["batch_envs"]) if guide and pull > 0 else None
             net.train()
-            r = update(net, opt, roll, h0, last, cfg, pull, ref, u <= cfg["critic_warmup"], nprng)
+            r = update(net, opt, roll, h0, last, cfg, pull, ref, u - base <= cfg["critic_warmup"], nprng)
             if "anchor_kl" in r:                   # keep the distance to the imitation policy near its target
                 if r["anchor_kl"] > 1.5 * cfg["anchor_target"]:
                     beta = min(beta * 1.5, 10.0)
@@ -357,14 +362,20 @@ def main() -> None:
             log.flush()
             if u % 10 == 0 or a.smoke:
                 print(json.dumps(row), flush=True)
-            if u % cfg["round_every"] == 0:
-                k = base + u // cfg["round_every"]
-                p = checkpoint.save(save_to, cfg["family"], cfg["deck"], k, net, stamp,
-                                    meta | {"update": u, "games": games, "decisions": decisions, "last": row})
-                rounds.append(model_file_name(cfg["family"], cfg["deck"], k))
+            info = meta | {"update": u, "games": games, "decisions": decisions, "last": row}
+            checkpoint.save(save_to, cfg["family"], cfg["deck"], u, net, stamp, info, name=latest)
+            if u % cfg["save_every"] == 0:
+                p = checkpoint.save(save_to, cfg["family"], cfg["deck"], u, net, stamp, info)
+                print("saved", p, flush=True)
+            if u % cfg["snap_every"] == 0:
+                p = checkpoint.save(past, cfg["family"], cfg["deck"], u, net, stamp, info)
+                rounds.append(p.name)
+                snaps = [n for n in rounds if n != cfg["imitation"]]
+                for old in snaps[:-cfg["snap_keep"]]:
+                    rounds.remove(old)
+                    (past / old).unlink(missing_ok=True)
                 load_past()
-                print("saved", p, "now meeting", match.past, flush=True)
-            if u % min(20, cfg["round_every"]) == 0:
+            if u % 20 == 0 or a.smoke:
                 tmp = run / "state.tmp"
                 torch.save({"model": net.state_dict(), "opt": opt.state_dict(), "update": u, "games": games,
                             "decisions": decisions, "rounds": rounds, "beta": beta, "lost": list(match.lost),
