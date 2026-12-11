@@ -39,7 +39,7 @@ def test_the_pool_builds_december_decks_and_keeps_their_share():
 
 def test_the_matchmaker_keeps_the_configured_shares_and_meets_hard_rounds_more():
     cfg = dict(opponents=dict(general=.5, past=.15, mirror=.15, ghosts=.2), past_slots=2, agent_early_off=.3,
-               opponent_early_off=.5)
+               opponent_early_off=.5, hard=.4, hard_keep=200)
     m = Matchmaker(cfg, pool(), [], random.Random(1))
     assert not any(m(0).label.startswith(("past", "ghosts")) for _ in range(200))        # none available yet
     for name, out in (("a", 1), ("b", -1)):
@@ -55,3 +55,17 @@ def test_the_matchmaker_keeps_the_configured_shares_and_meets_hard_rounds_more()
     n = len(m.recent["past/b"])
     m.note([{"label": "past/b", "outcome": 1, "loaded": 0}])                             # played across a slot change
     assert len(m.recent["past/b"]) == n
+
+
+def test_decks_that_beat_the_agent_come_back():
+    cfg = dict(opponents=dict(general=1.0), past_slots=2, agent_early_off=.3, opponent_early_off=.5, hard=.4, hard_keep=5)
+    m = Matchmaker(cfg, pool(), [], random.Random(2))
+    first = [m(0) for _ in range(20)]
+    assert all(e.label.startswith("general/") for e in first)                             # nothing lost yet
+    m.note([{"label": e.label, "outcome": -1 if i == 3 else 1, "deck": e.tags["deck"], "loaded": 0}
+            for i, e in enumerate(first)])
+    assert [(g, d.cards) for g, d in m.lost] == [(first[3].label.split("/")[1], first[3].opponent.cards)] and not m.out
+    eps = [m(0) for _ in range(2000)]
+    hard = [e for e in eps if e.label.startswith("hard/")]
+    assert abs(len(hard) / 2000 - 0.4) < 0.04
+    assert all(e.opponent.cards == first[3].opponent.cards for e in hard)

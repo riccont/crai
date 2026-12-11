@@ -2,7 +2,8 @@
 family: A
 deck: hog26
 seed: 1
-init: A-hog26-v0.pt          # --scratch ignores it (the ablation)
+init: A-hog26-v0.pt          # the start; rounds are numbered on from it. --scratch ignores it (the ablation)
+imitation: A-hog26-v0.pt     # the anchor
 generalist: B-general-v0.pt  # frozen; plays the meta, December and rare decks
 workers: 8
 per_group: 15                # envs per worker in each of the two groups: 8 x 2 x 15 = 240 battles at once
@@ -21,7 +22,7 @@ opponent_early_off: 0.5
 reward: {win: 1.0, crown: 0.25, tower_hp: 0.5, elixir_trade: 0.02}
 gamma: 0.999
 lambda: 0.95
-lr: 1.0e-4
+lr: 3.0e-5
 epochs: 2
 batch_envs: 20
 clip: 0.15
@@ -30,5 +31,7 @@ value_coef: 0.5
 grad_clip: 0.5
 target_kl: 0.03              # an update stops early past this
 critic_warmup: 4             # first updates train the value head alone
-anchor: 0.05                 # pull towards the imitation policy, falling to zero...
-anchor_updates: 200          # ...over this many updates
+anchor: 0.05                 # starting pull towards the imitation policy; it then adapts for the whole run...
+anchor_target: 0.10          # ...to keep the distance (KL) to it near this
+hard: 0.4                    # share of the generalist's battles replaying a deck that beat the agent recently
+hard_keep: 200               # how many such decks are remembered

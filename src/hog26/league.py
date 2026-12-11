@@ -29,13 +29,17 @@ SELF, GENERAL, PAST = 0, 1, 2                    # opponent network slots: itsel
 
 
 class Matchmaker:
-    """Draws battles by the configured shares. Earlier rounds the agent beats least come up most."""
+    """Draws battles by the configured shares. Earlier rounds the agent beats least come up most, and a share of the
+    generalist's battles replays decks that beat the agent recently (counted apart, as ``hard/``)."""
 
     def __init__(self, cfg: dict, pool, scripts: list, rng: random.Random):
         self.cfg, self.pool, self.scripts, self.rng = cfg, pool, scripts, rng
         self.recent: dict[str, deque] = defaultdict(lambda: deque(maxlen=400))
         self.past: list[str] = []                # names in the past slots
         self.loaded = 0                          # counts slot changes, so a battle that saw one is not counted
+        self.lost: deque = deque(maxlen=cfg["hard_keep"])   # (group, deck) of generalist battles lost
+        self.out: dict[int, tuple] = {}          # the generalist's deck of each battle under way
+        self.n = 0
 
     def __call__(self, env: int) -> Episode:
         c, r = self.cfg, self.rng
@@ -46,19 +50,31 @@ class Matchmaker:
         early = r.random() >= c["opponent_early_off"]
         kw, label, net, foe = {}, kind, SELF, opponents.hog()
         if kind == "general":
-            group, foe = self.pool.sample(r)
-            label, net = f"general/{group}", GENERAL
+            if self.lost and r.random() < c["hard"]:
+                group, foe = r.choice(self.lost)
+                label = f"hard/{group}"
+            else:
+                group, foe = self.pool.sample(r)
+                label = f"general/{group}"
+            net = GENERAL
+            self.n += 1
+            self.out[self.n] = group, foe
+            kw["tags"] = {"deck": self.n}
         elif kind == "past":
             k = r.randrange(len(self.past))
             label, net = f"past/{self.past[k]}", PAST + k
         elif kind == "ghosts":
             s = r.choice(self.scripts)
             me, foe, net, kw = opponents.shuffled(me, r), s.side, GHOST, {"script": s, "then_net": GENERAL}
+        tags = {"loaded": self.loaded, "early": me.early} | kw.pop("tags", {})
         return Episode(me, replace(foe, early=early), r.randrange(2), net, r.randrange(2 ** 31), label,
-                       tags={"loaded": self.loaded, "early": me.early}, **kw)
+                       tags=tags, **kw)
 
     def note(self, results: list[dict]) -> None:
         for x in results:
+            deck = self.out.pop(x.get("deck"), None)
+            if deck and x["outcome"] < 0:
+                self.lost.append(deck)
             if not x["label"].startswith("past/") or x["loaded"] == self.loaded:
                 self.recent[x["label"]].append((x["outcome"] + 1) / 2)
 
@@ -224,6 +240,11 @@ def update(net, opt, roll: Rollout, h0, last, cfg: dict, anchor: float, ref, cri
         "steps": n, "early_stop": stop, "explained": round(1 - float(np.var(adv)) / max(var, 1e-8), 3)}
 
 
+def round_of(name: str) -> int:
+    """A-hog26-v4.pt -> 4"""
+    return int(name.rsplit("-v", 1)[1].split(".")[0])
+
+
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
 
@@ -260,19 +281,22 @@ def main() -> None:
     probe = E.make()
     stamp = {**checkpoint.engine_info(), **probe.stamp}
     general = checkpoint.load(ckpt / cfg["generalist"], probe, dev)[0].eval()
+    base = 0 if a.scratch else round_of(cfg["init"])           # rounds go on from the one the run starts from
     if a.scratch:
         net, anchor = M.build(probe).to(dev), None
     else:
         net = checkpoint.load(ckpt / cfg["init"], probe, dev)[0]
-        anchor = checkpoint.load(ckpt / cfg["init"], probe, dev)[0].eval()
+        anchor = checkpoint.load(ckpt / cfg["imitation"], probe, dev)[0].eval()
     opt = torch.optim.Adam(net.parameters(), cfg["lr"], eps=1e-5, fused=dev.type == "cuda")
-    rounds: list[str] = [] if a.scratch else [cfg["init"]]
-    first, games, decisions = 0, 0, 0
+    rounds: list[str] = [] if a.scratch else \
+        [model_file_name(cfg["family"], cfg["deck"], k) for k in range(base + 1) if (ckpt / model_file_name(cfg["family"], cfg["deck"], k)).exists()]
+    first, games, decisions, beta = 0, 0, 0, cfg["anchor"]
     if a.resume:
         st = torch.load(run / "state.pt", map_location=dev, weights_only=False)
         net.load_state_dict(st["model"])
         opt.load_state_dict(st["opt"])
         first, games, decisions, rounds = st["update"], st["games"], st["decisions"], st["rounds"]
+        beta = st["beta"]
         rng.seed(cfg["seed"] + first)
         nprng = np.random.default_rng(cfg["seed"] + first)
         torch.manual_seed(cfg["seed"] + first)
@@ -281,6 +305,7 @@ def main() -> None:
     match = Matchmaker(cfg, opponents.pool(data), scripts, rng)
     if a.resume:
         match.recent.update({k: deque(v, maxlen=400) for k, v in st["recent"].items()})
+        match.lost.extend(st["lost"])
     print(f"{len(scripts)} ghosts, {len(match.pool.meta)} meta decks, starting at update {first}", flush=True)
 
     def find(n: str) -> Path:
@@ -295,7 +320,8 @@ def main() -> None:
         for k, r in enumerate(match.past):
             players[PAST + k] = Player(checkpoint.load(find(r), env, dev)[0].eval(), n_envs, dev)
     load_past()
-    meta = {"kind": "league", "config": cfg, "parents": {n: digest(find(n)) for n in {cfg["generalist"], *rounds}},
+    meta = {"kind": "league", "config": cfg,
+            "parents": {n: digest(find(n)) for n in {cfg["generalist"], *([] if a.scratch else [cfg["imitation"]]), *rounds}},
             "trained_against": {"decks": "hog26.decks.Pool", "ghosts": "ghosts/train"}}
 
     with Arena(cfg["workers"], cfg["per_group"], match, cfg["reward"]) as arena, \
@@ -305,13 +331,19 @@ def main() -> None:
         for u in range(first + 1, a.updates + 1):
             t0 = time.time()
             net.eval()
-            pull = cfg["anchor"] * max(0.0, 1 - u / cfg["anchor_updates"])
+            pull = beta
             with playing(dev):
                 h0, last, over = roll.play(me, players)
             t1 = time.time()
             ref = guide.see(roll, cfg["batch_envs"]) if guide and pull > 0 else None
             net.train()
             r = update(net, opt, roll, h0, last, cfg, pull, ref, u <= cfg["critic_warmup"], nprng)
+            if "anchor_kl" in r:                   # keep the distance to the imitation policy near its target
+                if r["anchor_kl"] > 1.5 * cfg["anchor_target"]:
+                    beta = min(beta * 1.5, 10.0)
+                elif r["anchor_kl"] < cfg["anchor_target"] / 1.5:
+                    beta = max(beta / 1.5, 1e-3)
+                r["anchor"] = round(beta, 5)
             match.note(over)
             games, decisions = games + len(over), decisions + arena.n * cfg["rollout"]
             by = defaultdict(list)
@@ -326,7 +358,7 @@ def main() -> None:
             if u % 10 == 0 or a.smoke:
                 print(json.dumps(row), flush=True)
             if u % cfg["round_every"] == 0:
-                k = u // cfg["round_every"]
+                k = base + u // cfg["round_every"]
                 p = checkpoint.save(save_to, cfg["family"], cfg["deck"], k, net, stamp,
                                     meta | {"update": u, "games": games, "decisions": decisions, "last": row})
                 rounds.append(model_file_name(cfg["family"], cfg["deck"], k))
@@ -335,7 +367,7 @@ def main() -> None:
             if u % min(20, cfg["round_every"]) == 0:
                 tmp = run / "state.tmp"
                 torch.save({"model": net.state_dict(), "opt": opt.state_dict(), "update": u, "games": games,
-                            "decisions": decisions, "rounds": rounds,
+                            "decisions": decisions, "rounds": rounds, "beta": beta, "lost": list(match.lost),
                             "recent": {k: list(v) for k, v in match.recent.items()}}, tmp)
                 tmp.replace(run / "state.pt")
 
