@@ -1,7 +1,46 @@
 # Results
 
-No model has played its full evaluation (1,000 games per matchup) yet. This page has the data numbers and the imitation
-results now, and gets a section per model once its evaluation is done.
+The best model so far is **A-hog26-v300**: 300 league updates from imitation. It does not pass the gate yet (65% against
+the generalist on meta decks, at the bottom of the 95% interval). Full report: [reports/A-hog26-v300.md](reports/A-hog26-v300.md).
+
+## A-hog26-v300, league (11 December 2026)
+
+1,000 games per matchup and condition, half on each side, sampled actions, the 21-tick delay for both sides, levels 16.
+"Early" means the agent sees the opponent's play during the delay; the opponents never do. The generalist's decks were met
+in training; the recorded players were not.
+
+| Against | Agent's information | Win rate | 95% interval | Crowns | Tower health kept |
+| --- | --- | --- | --- | --- | --- |
+| Generalist, meta decks | fair | 54.9% | 51.8% to 58.0% | 1.20 : 0.87 | 54.6% |
+| Generalist, meta decks | early | 56.7% | 53.6% to 59.7% | 1.17 : 0.80 | 56.7% |
+| Generalist, Barbarian King decks | fair | 65.7% | 62.7% to 68.6% | 1.44 : 0.73 | 58.5% |
+| Generalist, Evo Archer Queen decks | fair | 47.4% | 44.3% to 50.5% | 1.05 : 0.99 | 50.3% |
+| Unseen recorded players | fair | 88.7% | 86.6% to 90.5% | 2.63 : 0.66 | 61.9% |
+| A-hog26-v0 (imitation) | fair | 82.4% | 79.9% to 84.6% | 1.33 : 0.23 | 76.5% |
+
+Gate: not passed (53.6% at the bottom of the interval, 65% needed). No matchup fell behind A-hog26-v200.
+
+### How the league got here
+
+Versions only 100 updates apart play very differently, so every version is checked against the generalist on meta decks and
+the best one is kept. Quick checks, fair information (200 to 400 games each, so about ±5 to 7 points):
+
+| Version | Run | Meta decks |
+| --- | --- | --- |
+| v0 | imitation | 33% to 36% |
+| v200 | first run | 38% to 41% |
+| v450 | first run | 30% to 36% |
+| v300 | second run, from v200 | 55.7% |
+| v500 to v570 | second run | 35% to 36% |
+| v350 | third run, from v300 | 56.8% |
+| v400 / v450 | third run | 48.0% / 50.5% |
+| v500 / v550 / v599 | third run | 41.0% / 38.5% / 42.5% |
+
+Every run improves for 100 to 150 updates, then loses ground against the generalist while still beating recorded players
+about 80% of the time. A lower learning rate and a lasting pull towards the imitation policy did not stop it. The versions
+that decline give up the Fireball (2.6 per game for v0, 0.1 for v599) and play more cheap cards (Skeletons and Ice Spirit
+11 per game for v0, about 17 later). Rewarding the move that played a card, rather than the moment its effect ends, is the
+next change.
 
 ## A-hog26-v0, imitation (10 December 2026)
 
