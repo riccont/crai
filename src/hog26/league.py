@@ -3,7 +3,7 @@
 A version is named by its update count, from the imitation warm start (v0): A-hog26-v1000.pt has had 1,000 PPO updates.
 After every update the policy is written to A-hog26-latest.pt, and every ``save_every`` updates a numbered checkpoint is
 kept. Every ``snap_every`` updates a copy joins the past opponents (runs/<name>/past), which keep the newest ``snap_keep``
-and the imitation model. The log
+and the imitation model; the two met are drawn again every ``past_every`` updates. The log
 (runs/<name>/log.jsonl) has a line per update: losses, and the results by opponent since the last line. Training win rates
 are only a guide: the policy explores, and the opponents change. ``hog26.evaluate`` gives the real numbers.
 """
@@ -269,8 +269,8 @@ def main() -> None:
     if a.smoke:
         data, ckpt = data / "smoke", data / "smoke" / "checkpoints"
         cfg |= {"workers": 2, "per_group": 1, "rollout": 16, "batch_envs": 2, "save_every": 2, "snap_every": 1,
-                "snap_keep": 2, "critic_warmup": 1,
-                "generalist": cfg["init"]}                         # the smoke data has no generalist
+                "snap_keep": 2, "past_every": 2, "critic_warmup": 1,
+                "init": cfg["imitation"], "generalist": cfg["imitation"]}   # the smoke data has only the imitation model
         a.updates = 4
     if a.scratch:
         cfg |= {"anchor": 0.0, "critic_warmup": 0}
@@ -374,6 +374,7 @@ def main() -> None:
                 for old in snaps[:-cfg["snap_keep"]]:
                     rounds.remove(old)
                     (past / old).unlink(missing_ok=True)
+            if u % cfg["past_every"] == 0:                 # longer than a battle, so most battles meet one opponent
                 load_past()
             if u % 20 == 0 or a.smoke:
                 tmp = run / "state.tmp"

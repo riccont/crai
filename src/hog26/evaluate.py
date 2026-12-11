@@ -1,4 +1,6 @@
-"""python -m hog26.evaluate A-hog26-v5.pt [--baseline reports/A-hog26-v4.json] [--smoke]
+"""python -m hog26.evaluate A-hog26-v500.pt [--baseline reports/A-hog26-v400.json] [--smoke]
+python -m hog26.evaluate A-hog26-v400.pt A-hog26-v500.pt ... --games 200 --only meta --fair: a quick check of many versions
+
 
 Plays a fixed number of battles per matchup, half on each side, and writes reports/<model>.json and .md: win rate with its
 95% interval (a draw is not a win), crowns and tower health. The number of battles is set beforehand and every one is
@@ -146,10 +148,12 @@ def markdown(rep: dict) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("model", help="a file in checkpoints/, or a path")
+    ap.add_argument("model", nargs="+", help="files in checkpoints/, or paths")
     ap.add_argument("--baseline", help="an earlier report (.json) that no matchup may fall behind")
     ap.add_argument("--games", type=int)
     ap.add_argument("--greedy", action="store_true", help="always the first choice (of card, then of tile), for both players; default: sample")
+    ap.add_argument("--only", help="comma-separated matchups (a quick check; the gate needs them all)")
+    ap.add_argument("--fair", action="store_true", help="only with the agent's early information off")
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
     compat.full_speed()
@@ -162,10 +166,19 @@ def main() -> None:
         for m in cfg["matchups"].values():
             m["split"] = "train"                                   # the smoke data holds too few ghosts to hold any out
     cfg["games"] = a.games or cfg["games"]
-    path = Path(a.model) if Path(a.model).exists() else ckpt / a.model
+    if a.only:
+        cfg["matchups"] = {k: cfg["matchups"][k] for k in a.only.split(",")}
+    if a.fair:
+        cfg["early"] = [False]
+    quick = bool(a.only or a.fair)
+    for model in a.model:
+        report(Path(model) if Path(model).exists() else ckpt / model, cfg, data, ckpt, out, a, quick)
+
+
+def report(path: Path, cfg: dict, data: Path, ckpt: Path, out: Path, a, quick: bool) -> None:
     results, saved = run(path, cfg, data, ckpt, a.greedy)
     g, pins = cfg["gate"], compat.pins()
-    main_rows = {k: r for k, r in results.items() if k.split("|")[0] == g["matchup"]}
+    main_rows = {k: r for k, r in results.items() if k.split("|")[0] == g["matchup"]} or results
     best = max(main_rows, key=lambda k: main_rows[k]["win_rate"])
     low = main_rows[best]["ci95"][0]
     worse = []
@@ -174,17 +187,17 @@ def main() -> None:
         if b["engine"]["card_table_fnv1a64"] != saved["env"]["card_table_fnv1a64"] or b["greedy"] != a.greedy:
             raise SystemExit("the baseline was played on another card table or with other action choice")
         worse = compare(results, b["results"], g["regression"])
-    enough = all(r["games"] >= 1000 for r in results.values())
+    enough = all(r["games"] >= 1000 for r in results.values()) and not quick
     why = (f"{best}: the interval starts at {low:.1%}, {g['win_rate']:.0%} needed. "
            + (f"Worse than the baseline: {'; '.join(worse)}. " if worse else
               "No matchup fell behind the baseline. " if a.baseline else "No baseline given. ")
-           + ("" if enough else "Fewer than 1,000 games per matchup: not a valid evaluation."))
+           + ("" if enough else "A quick check, or fewer than 1,000 games per matchup: not a valid evaluation."))
     rep = {"model": path.name, "engine": saved["env"], "levels": [pins["card_level"], pins["tower_level"]],
            "greedy": a.greedy, "config": cfg, "results": results,
            "in_training": {k: m["in_training"] for k, m in cfg["matchups"].items()},
            "gate": {"passed": enough and low >= g["win_rate"] and not worse, "why": why.strip()}}
     out.mkdir(parents=True, exist_ok=True)
-    stem = path.stem + ("-greedy" if a.greedy else "")
+    stem = path.stem + ("-greedy" if a.greedy else "") + ("-quick" if quick else "")
     (out / f"{stem}.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
     (out / f"{stem}.md").write_text(markdown(rep), encoding="utf-8")
     print(markdown(rep))

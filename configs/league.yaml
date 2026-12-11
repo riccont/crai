@@ -8,9 +8,11 @@ generalist: B-general-v0.pt  # frozen; plays the meta, December and rare decks
 workers: 8
 per_group: 15                # envs per worker in each of the two groups: 8 x 2 x 15 = 240 battles at once
 rollout: 64                  # decisions per env between updates (16 s of battle)
-save_every: 100              # a numbered checkpoint, A-hog26-v<update>.pt; A-hog26-latest.pt after every update
+save_every: 50               # a numbered checkpoint, A-hog26-v<update>.pt; A-hog26-latest.pt after every update.
+                             # Versions can differ a lot: pick one with python -m hog26.evaluate ... --only meta --fair
 snap_every: 10               # a copy joins the past opponents...
 snap_keep: 6                 # ...which keep the newest this many, plus the imitation model
+past_every: 50               # the two met are drawn again this often (a battle lasts about 12 updates)
 
 opponents:                   # shares of the battles
   general: 0.50              # the generalist on sampled decks: 25% with a December card, 5% any card and form
