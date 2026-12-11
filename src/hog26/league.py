@@ -259,10 +259,12 @@ def main() -> None:
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--updates", type=int, default=1000)
     ap.add_argument("--name", help="run name, default the mode; checkpoints of a scratch run stay in its run folder")
+    ap.add_argument("--config", help="another league config, e.g. for an ablation; default configs/league.yaml")
+    ap.add_argument("--keep-apart", action="store_true", help="checkpoints stay in the run folder, like a scratch run's")
     a = ap.parse_args()
     compat.full_speed()
     torch.set_float32_matmul_precision("high")
-    cfg = yaml.safe_load(open(compat.ROOT / "configs" / "league.yaml", encoding="utf-8"))
+    cfg = yaml.safe_load(open(a.config or compat.ROOT / "configs" / "league.yaml", encoding="utf-8"))
     data, ckpt = compat.ROOT / "data", compat.ROOT / "checkpoints"
     name = a.name or ("smoke" if a.smoke else "scratch" if a.scratch else "league")
     run = compat.ROOT / "runs" / name
@@ -274,7 +276,7 @@ def main() -> None:
         a.updates = 4
     if a.scratch:
         cfg |= {"anchor": 0.0, "critic_warmup": 0}
-    save_to = run / "checkpoints" if a.scratch or a.smoke else ckpt
+    save_to = run / "checkpoints" if a.scratch or a.smoke or a.keep_apart else ckpt
     run.mkdir(parents=True, exist_ok=True)
     if not a.resume and (run / "state.pt").exists() and not a.smoke:
         raise SystemExit(f"{run} already holds a run: pass --resume to go on, or another --name")
