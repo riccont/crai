@@ -42,6 +42,36 @@ that decline give up the Fireball (2.6 per game for v0, 0.1 for v599) and play m
 11 per game for v0, about 17 later). Rewarding the move that played a card, rather than the moment its effect ends, is the
 next change.
 
+### Ablation: the league without recorded players (11 December 2026)
+
+300 updates from v300 with no ghost games (their 20% went to the generalist), the rest unchanged
+(`python -m hog26.league --config ... --keep-apart`). Against the generalist on meta decks, fair information:
+
+| Updates | With ghosts, training games | Without ghosts, training games | With ghosts, quick check | Without ghosts, quick check |
+| --- | --- | --- | --- | --- |
+| 300 to 375 | 56% | 56% | | |
+| 375 to 450 | 56% | 56% | 48.0% (v400) | |
+| 450 to 525 | 48% | 56% | 50.5% (v450) | 62.7% (v450) |
+| 525 to 600 | 44% | 58% | 41.0% / 38.5% (v500 / v550) | 58.0% / 53.5% (v500 / v550) |
+| at 600 | | | 42.5% (v599) | 58.8% (v600) |
+
+Quick checks are 400 games each (about ±5 points). The decline is gone without the recorded players: they do not react,
+so beating them rewards habits that a reacting opponent punishes. The ghosts stay in the evaluation (unseen ones) and will
+come back in a form that does not pull the policy this way.
+
+The no-ghost v450 over 1,000 games per matchup (fair information only), next to v300:
+
+| Against | v300 | No-ghost v450 |
+| --- | --- | --- |
+| Generalist, meta decks | 54.9% | 56.9% (53.8% to 59.9%) |
+| Generalist, Barbarian King decks | 65.7% | 66.8% |
+| Generalist, Evo Archer Queen decks | 47.4% | 49.3% |
+| Unseen recorded players | 88.7% | 89.9% |
+| A-hog26-v0 (imitation) | 82.4% | 85.2% |
+
+Slightly ahead everywhere, but within the noise: without ghosts the league holds its level instead of losing it, and does
+not yet climb. Its 62.7% quick check was on the lucky side.
+
 ## A-hog26-v0, imitation (10 December 2026)
 
 Nine epochs: three on the specialist and pretrain sets together, then six on the specialist set. Measured on the held-out
