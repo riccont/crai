@@ -85,6 +85,32 @@ Recordings that play only their first minute, the generalist reacting after it, 
 So the league runs without them, and they are met in the ghost review after it. The versions trained with recordings
 also give up the Fireball; without them v600 still plays 0.6 a game, as v300 did.
 
+### A tighter pull towards imitation (12 December 2026)
+
+Without recorded players the league still lost ground after about 600 updates (56% to 43% in training against the
+generalist), once the pull towards imitation fell to its old floor of 0.001 and the distance to it grew past 0.18. The
+pull now holds the distance near 0.15 and never drops under 0.01. A 400-update run from the no-ghost v600 with it held
+steady instead of collapsing, but did not climb. Quick checks, meta decks, fair information, 400 games each:
+
+| v600 (start) | v650 | v700 | v750 | v800 | v850 | v900 | v950 | v1000 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 58.8% | 55.2% | 52.5% | 55.5% | 49.5% | 50.0% | 50.2% | 50.5% | 54.0% |
+
+The no-ghost v600 over 1,000 games per matchup, against v300 ([report](reports/A-hog26-v600.md)):
+
+| Against | Information | v300 | v600 |
+| --- | --- | --- | --- |
+| Generalist, meta decks | fair | 54.9% | 56.0% |
+| Generalist, meta decks | early | 56.7% | 54.2% |
+| Generalist, Barbarian King decks | fair | 65.7% | 62.8% |
+| Generalist, Evo Archer Queen decks | fair | 47.4% | 45.5% |
+| Unseen recorded players | fair | 88.7% | 87.9% |
+| A-hog26-v0 (imitation) | fair | 82.4% | 79.6% |
+
+Level on meta decks, and behind v300 beyond the noise in three matchups with early information (Barbarian King 68.3% to
+64.0%, unseen players 90.0% to 86.8%, imitation 84.2% to 77.2%). **v300 stays the best model.** The league now keeps its
+level; making it climb is the next problem.
+
 ## A-hog26-v0, imitation (10 December 2026)
 
 Nine epochs: three on the specialist and pretrain sets together, then six on the specialist set. Measured on the held-out
