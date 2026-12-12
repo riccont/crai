@@ -318,6 +318,7 @@ def main() -> None:
 
     def find(n: str) -> Path:
         return next((d / n for d in (past, save_to) if (d / n).exists()), ckpt / n)
+    rounds = [n for n in rounds if find(n).exists()]   # on a resume, snapshots made after the saved state replaced some
     n_envs = 2 * cfg["workers"] * cfg["per_group"]
     players: dict[int, Player] = {GENERAL: Player(general, n_envs, dev)}
     env = E.make()
@@ -348,10 +349,11 @@ def main() -> None:
             net.train()
             r = update(net, opt, roll, h0, last, cfg, pull, ref, u - base <= cfg["critic_warmup"], nprng)
             if "anchor_kl" in r:                   # keep the distance to the imitation policy near its target
-                if r["anchor_kl"] > 1.5 * cfg["anchor_target"]:
+                band = cfg["anchor_band"]
+                if r["anchor_kl"] > band * cfg["anchor_target"]:
                     beta = min(beta * 1.5, 10.0)
-                elif r["anchor_kl"] < cfg["anchor_target"] / 1.5:
-                    beta = max(beta / 1.5, 1e-3)
+                elif r["anchor_kl"] < cfg["anchor_target"] / band:
+                    beta = max(beta / 1.5, cfg["anchor_floor"])
                 r["anchor"] = round(beta, 5)
             match.note(over)
             games, decisions = games + len(over), decisions + arena.n * cfg["rollout"]
