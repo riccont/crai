@@ -68,6 +68,8 @@ class Matchmaker:
             label, net = f"past/{self.past[k]}", PAST + k
         elif kind == "ghosts":
             s = r.choice(self.scripts)
+            if c.get("ghost_ticks"):                   # the recording plays the opening, then the generalist reacts
+                s = replace(s, events=tuple(e for e in s.events if e[0] < c["ghost_ticks"]))
             me, foe, net, kw = opponents.shuffled(me, r), s.side, GHOST, {"script": s, "then_net": GENERAL}
         tags = {"loaded": self.loaded, "early": me.early} | kw.pop("tags", {})
         return Episode(me, replace(foe, early=early), r.randrange(2), net, r.randrange(2 ** 31), label,

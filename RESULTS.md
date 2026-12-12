@@ -72,6 +72,19 @@ The no-ghost v450 over 1,000 games per matchup (fair information only), next to 
 Slightly ahead everywhere, but within the noise: without ghosts the league holds its level instead of losing it, and does
 not yet climb. Its 62.7% quick check was on the lucky side.
 
+Recordings that play only their first minute, the generalist reacting after it, still lose ground (12 December 2026,
+300 updates from v300, quick checks of 400 games on meta decks):
+
+| Version | Full recordings | First minute only | None |
+| --- | --- | --- | --- |
+| v450 | 50.5% | 57.2% | 62.7% |
+| v500 | 41.0% | 50.0% | 58.0% |
+| v550 | 38.5% | 50.7% | 53.5% |
+| v600 | 42.5% (v599) | 45.5% | 58.8% |
+
+So the league runs without them, and they are met in the ghost review after it. The versions trained with recordings
+also give up the Fireball; without them v600 still plays 0.6 a game, as v300 did.
+
 ## A-hog26-v0, imitation (10 December 2026)
 
 Nine epochs: three on the specialist and pretrain sets together, then six on the specialist set. Measured on the held-out

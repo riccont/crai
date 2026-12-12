@@ -15,10 +15,13 @@ snap_keep: 6                 # ...which keep the newest this many, plus the imit
 past_every: 50               # the two met are drawn again this often (a battle lasts about 12 updates)
 
 opponents:                   # shares of the battles
-  general: 0.50              # the generalist on sampled decks: 25% with a December card, 5% any card and form
+  general: 0.70              # the generalist on sampled decks: 25% with a December card, 5% any card and form
   past: 0.15                 # earlier versions of this model, the ones it beats least first
   mirror: 0.15               # itself
-  ghosts: 0.20               # recorded meta players; the generalist takes over when the script ends
+  ghosts: 0.0                # recorded meta players, the generalist taking over when the script ends. Off: they do not
+                             # react, and the league lost ground against the generalist with them, even playing only
+                             # their first minute (RESULTS.md). They are met in the ghost review after the league
+ghost_ticks: 0               # with ghosts on, a recording plays only this many ticks first (1200 = a minute); 0, all of it
 past_slots: 2                # earlier rounds loaded at once
 agent_early_off: 0.3         # share of battles where the agent plays without early information
 opponent_early_off: 0.5

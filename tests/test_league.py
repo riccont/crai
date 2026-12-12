@@ -69,3 +69,14 @@ def test_decks_that_beat_the_agent_come_back():
     hard = [e for e in eps if e.label.startswith("hard/")]
     assert abs(len(hard) / 2000 - 0.4) < 0.04
     assert all(e.opponent.cards == first[3].opponent.cards for e in hard)
+
+
+def test_a_ghost_plays_only_its_opening():
+    from hog26.arena import Script
+    from hog26 import opponents
+    s = Script(opponents.hog(), 0, ((100, "card", "HogRider", 1, 1), (1199, "card", "Log", 1, 1), (2000, "card", "Cannon", 1, 1)))
+    cfg = dict(opponents=dict(ghosts=1.0), past_slots=2, agent_early_off=.3, opponent_early_off=.5, hard=.4, hard_keep=5)
+    for ticks, n in ((1200, 2), (0, 3)):
+        m = Matchmaker(cfg | {"ghost_ticks": ticks}, pool(), [s], random.Random(3))
+        e = m(0)
+        assert len(e.script.events) == n and e.then_net is not None
