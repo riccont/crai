@@ -1,7 +1,44 @@
 # Results
 
-The best model so far is **A-hog26-v300**: 300 league updates from imitation. It does not pass the gate yet (65% against
-the generalist on meta decks, at the bottom of the 95% interval). Full report: [reports/A-hog26-v300.md](reports/A-hog26-v300.md).
+The best model so far is **A-hog26-v1200**: the league with each card play paid on the decision that made it. It beats the
+generalist on meta decks 69.5% of the time without early information (v300: 54.9%), clearing the 65% bar at the bottom of
+the 95% interval. It does not pass the gate: against its imitation start it fell behind v300 (82.4% to 76.2%). Full report:
+[reports/A-hog26-v1200.md](reports/A-hog26-v1200.md).
+
+## A-hog26-v1200, each card play paid on its own decision (14 December 2026)
+
+The league's shaping reached a play only through the value estimate: a Cannon's worth arrives seconds later, when a Hog
+Rider walks into it, and the reward then lands on whatever the policy is doing, mostly waiting. Now each play is paid, on the
+decision that made it, for what its units and spells did: the elixir of enemy units they helped kill, the elixir of its own
+units lost, a spell's cost, and its share of the tower damage it helped deal (`hog26.credit`). Since a play's worth can
+arrive a rollout later, the league trains one rollout behind. These terms replace the whole-board elixir trade and half the
+tower term.
+
+Building it showed that RoyaleGym's elixir trade had paid nothing for kills: it prices a unit only when its hit points
+match the catalogue, which lists another level, and at level 16 none matched (35,489 of 35,489 units in 12 random battles).
+It charged every spell and paid for nothing, which fits the Fireball falling from 2.6 a game to 0.1 to 0.6 in the league.
+Units are now priced at their level.
+
+400 updates from v1000, everything else as before. Quick checks, meta decks, fair information, 400 games each:
+
+| v1000 (start) | v1050 | v1100 | v1150 | v1200 | v1250 | v1300 | v1350 | v1400 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 54.0% | 64.2% | 60.2% | 67.5% | 70.2% | 63.2% | 69.2% | 68.0% | 65.2% |
+
+v1200 over 1,000 games per matchup, against v300:
+
+| Against | Information | v300 | v1200 | 95% interval |
+| --- | --- | --- | --- | --- |
+| Generalist, meta decks | fair | 54.9% | 69.5% | 66.6% to 72.3% |
+| Generalist, meta decks | early | 56.7% | 72.0% | 69.1% to 74.7% |
+| Generalist, Barbarian King decks | fair | 65.7% | 75.5% | 72.7% to 78.1% |
+| Generalist, Evo Archer Queen decks | fair | 47.4% | 67.3% | 64.3% to 70.1% |
+| Unseen recorded players | fair | 88.7% | 93.1% | 91.4% to 94.5% |
+| A-hog26-v0 (imitation) | fair | 82.4% | 76.2% | 73.5% to 78.7% |
+| A-hog26-v0 (imitation) | early | 84.2% | 83.1% | 80.7% to 85.3% |
+
+Gate: not passed. Every matchup against the generalist and the unseen players is ahead beyond the noise, but the imitation
+model, met in training, is beaten less often without early information. The generalist's decks were met in training too.
 
 ## A-hog26-v300, league (11 December 2026)
 

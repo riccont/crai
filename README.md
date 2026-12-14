@@ -26,8 +26,9 @@
 <p align="center"><sub>Six recorded Hog 2.6 matches (blue) replayed in RoyaleSim with the 21-tick delay, each ending with its real crown score.<br>These are human players, not the model.</sub></p>
 
 > [!NOTE]
-> **Status, 11 December 2026: `A-hog26-v300` is the best model so far.** Over 1,000 games per matchup it beats the
-> generalist 55% of the time on meta decks (gate: 65%), unseen recorded players 89%, and its own imitation start 82%. Full
+> **Status, 14 December 2026: `A-hog26-v1200` is the best model so far.** Over 1,000 games per matchup it beats the
+> generalist 69.5% of the time on meta decks without early information (gate: 65% at the bottom of the interval, reached),
+> unseen recorded players 93%, and its own imitation start 76%, behind v300's 82%, so the gate is not passed yet. Full
 > numbers in [RESULTS.md](RESULTS.md).
 
 **The deck:** Hog Rider · Musketeer (Hero) · Ice Golem · Ice Spirit · Skeletons (Evo) · Cannon (Evo) · Fireball · The Log
@@ -38,8 +39,9 @@
 | --- | --- | --- | --- |
 | `A-hog26-v0.pt` | Hog 2.6 specialist, imitation only | 10,374 validated match sides (1,143 more held out) | trained |
 | `B-general-v0.pt` | Generalist that plays any deck; the frozen sparring partner | 9,464 validated match sides of meta matches, plus the sets above | trained |
-| `A-hog26-v300.pt` | Hog 2.6 specialist after 300 league updates, the best so far | the league | evaluated, gate not passed |
-| `A-hog26-v350.pt`, `v400`, ... | Hog 2.6 specialist, named by its league updates, kept every 50 | the league | in training |
+| `A-hog26-v300.pt` | Hog 2.6 specialist after 300 league updates | the league | evaluated, gate not passed |
+| `A-hog26-v1200.pt` | Hog 2.6 specialist with each card play paid on its own decision, the best so far | the league | evaluated, gate not passed |
+| `A-hog26-v350.pt`, `v400`, ... | Hog 2.6 specialist, named by its league updates, kept every 50 | the league | kept |
 
 Names are `<family>-<deck>-v<update>.pt`. See the [model guide](checkpoints/README.md).
 
