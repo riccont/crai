@@ -5,6 +5,19 @@ generalist on meta decks 69.5% of the time without early information (v300: 54.9
 the 95% interval. It does not pass the gate: against its imitation start it fell behind v300 (82.4% to 76.2%). Full report:
 [reports/A-hog26-v1200.md](reports/A-hog26-v1200.md).
 
+## On RoyaleSim 0.1.71, with the 8 December balance update (14 December 2026)
+
+The engine moved to RoyaleSim 0.1.71 (docs/UPGRADE_ENGINE.md): P.E.K.K.A and Ram Rider gained hit points, and the Hog 2.6
+cards did not change. v1200, unchanged, kept its level on the new engine. A 200-update fine-tune from it, everything else
+as below, kept it too. Quick checks on 0.1.71, meta decks, fair information, 400 games each:
+
+| v1200 (unchanged) | v1250 | v1300 | v1350 | v1400 |
+| --- | --- | --- | --- | --- |
+| 70.8% | 70.5% | 66.5% | 72.8% | 71.8% |
+
+The fine-tuned versions are kept apart from the published ones of the same numbers, which were made on 0.1.68. None has a
+full evaluation on 0.1.71 yet; every full evaluation below was played on 0.1.68.
+
 ## A-hog26-v1200, each card play paid on its own decision (14 December 2026)
 
 The league's shaping reached a play only through the value estimate: a Cannon's worth arrives seconds later, when a Hog

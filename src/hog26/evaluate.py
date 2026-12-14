@@ -134,7 +134,9 @@ def markdown(rep: dict) -> str:
     out = [f"# {rep['model']}", "",
            f"Engine {rep['engine']['card_table']}, delay {rep['engine']['delay']} ticks for both sides, levels "
            f"{rep['levels'][0]}/{rep['levels'][1]}. {'First choice' if rep['greedy'] else 'Sampled'} actions. "
-           f"Opponents never have early information.", "",
+           f"Opponents never have early information."
+           + (f" The model was trained on {rep['engine']['model_card_table']}."
+              if rep["engine"].get("model_card_table", rep["engine"]["card_table"]) != rep["engine"]["card_table"] else ""), "",
            "| matchup | agent's information | met in training | games | win rate | 95% interval | draws | crowns | "
            "tower health kept | taken |", "|---|---|---|---|---|---|---|---|---|---|"]
     for k, r in rep["results"].items():
@@ -178,13 +180,15 @@ def main() -> None:
 def report(path: Path, cfg: dict, data: Path, ckpt: Path, out: Path, a, quick: bool) -> None:
     results, saved = run(path, cfg, data, ckpt, a.greedy)
     g, pins = cfg["gate"], compat.pins()
+    played = saved["env"] | checkpoint.engine_info()             # the engine the battles ran on, not the model's
+    played["model_card_table"] = saved["env"].get("card_table")
     main_rows = {k: r for k, r in results.items() if k.split("|")[0] == g["matchup"]} or results
     best = max(main_rows, key=lambda k: main_rows[k]["win_rate"])
     low = main_rows[best]["ci95"][0]
     worse = []
     if a.baseline:
         b = json.loads(Path(a.baseline).read_text(encoding="utf-8"))
-        if b["engine"]["card_table_fnv1a64"] != saved["env"]["card_table_fnv1a64"] or b["greedy"] != a.greedy:
+        if b["engine"]["card_table_fnv1a64"] != played["card_table_fnv1a64"] or b["greedy"] != a.greedy:
             raise SystemExit("the baseline was played on another card table or with other action choice")
         worse = compare(results, b["results"], g["regression"])
     enough = all(r["games"] >= 1000 for r in results.values()) and not quick
@@ -192,7 +196,7 @@ def report(path: Path, cfg: dict, data: Path, ckpt: Path, out: Path, a, quick: b
            + (f"Worse than the baseline: {'; '.join(worse)}. " if worse else
               "No matchup fell behind the baseline. " if a.baseline else "No baseline given. ")
            + ("" if enough else "A quick check, or fewer than 1,000 games per matchup: not a valid evaluation."))
-    rep = {"model": path.name, "engine": saved["env"], "levels": [pins["card_level"], pins["tower_level"]],
+    rep = {"model": path.name, "engine": played, "levels": [pins["card_level"], pins["tower_level"]],
            "greedy": a.greedy, "config": cfg, "results": results,
            "in_training": {k: m["in_training"] for k, m in cfg["matchups"].items()},
            "gate": {"passed": enough and low >= g["win_rate"] and not worse, "why": why.strip()}}
