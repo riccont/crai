@@ -23,12 +23,17 @@
 <p align="center">
   <img src="docs/assets/battles.gif" width="948" alt="Six battles side by side, drawn as simple shapes from the simulator's state">
 </p>
-<p align="center"><sub>Six recorded Hog 2.6 matches (blue) replayed in RoyaleSim with the 21-tick delay, each ending with its real crown score.<br>These are human players, not the model.</sub></p>
+<p align="center"><sub>A-hog26-v1200 (blue) against the frozen generalist on six meta decks in RoyaleSim, the 21-tick delay for both sides and no early information,<br>
+the same 45 seconds of each battle at 2x speed. The first six battles of a fixed seed, not picked: the model won four.
+Whole battles: <a href="docs/assets/battles/battle1.mp4">1</a> · <a href="docs/assets/battles/battle2.mp4">2</a> ·
+<a href="docs/assets/battles/battle3.mp4">3</a> · <a href="docs/assets/battles/battle4.mp4">4</a> ·
+<a href="docs/assets/battles/battle5.mp4">5</a> · <a href="docs/assets/battles/battle6.mp4">6</a></sub></p>
 
 > [!NOTE]
 > **Status, 14 December 2026: `A-hog26-v1200` is the best model so far.** Over 1,000 games per matchup it beats the
 > generalist 69.5% of the time on meta decks without early information (gate: 65% at the bottom of the interval, reached),
-> unseen recorded players 93%, and its own imitation start 76%, behind v300's 82%, so the gate is not passed yet. Full
+> unseen recorded players 93%, and its own imitation start 76%, behind v300's 82%, so the gate is not passed yet. v1300 has
+> the opposite problem: ahead of v300 everywhere, but its meta interval starts at 64.3%. Both are published in `checkpoints/`. Full
 > numbers in [RESULTS.md](RESULTS.md).
 
 **The deck:** Hog Rider · Musketeer (Hero) · Ice Golem · Ice Spirit · Skeletons (Evo) · Cannon (Evo) · Fireball · The Log
@@ -40,7 +45,8 @@
 | `A-hog26-v0.pt` | Hog 2.6 specialist, imitation only | 10,374 validated match sides (1,143 more held out) | trained |
 | `B-general-v0.pt` | Generalist that plays any deck; the frozen sparring partner | 9,464 validated match sides of meta matches, plus the sets above | trained |
 | `A-hog26-v300.pt` | Hog 2.6 specialist after 300 league updates | the league | evaluated, gate not passed |
-| `A-hog26-v1200.pt` | Hog 2.6 specialist with each card play paid on its own decision, the best so far | the league | evaluated, gate not passed |
+| `A-hog26-v1200.pt` | Hog 2.6 specialist with each card play paid on its own decision, strongest against the generalist | the league | published, evaluated, gate not passed |
+| `A-hog26-v1300.pt` | the same run 100 updates on: weaker on meta decks, ahead of v300 in every matchup | the league | published, evaluated, gate not passed |
 | `A-hog26-v350.pt`, `v400`, ... | Hog 2.6 specialist, named by its league updates, kept every 50 | the league | kept |
 
 Names are `<family>-<deck>-v<update>.pt`. See the [model guide](checkpoints/README.md).

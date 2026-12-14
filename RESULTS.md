@@ -40,6 +40,20 @@ v1200 over 1,000 games per matchup, against v300:
 Gate: not passed. Every matchup against the generalist and the unseen players is ahead beyond the noise, but the imitation
 model, met in training, is beaten less often without early information. The generalist's decks were met in training too.
 
+v1300, 100 updates later ([report](reports/A-hog26-v1300.md)), misses the other way: no matchup behind v300, but weaker
+than v1200 on meta decks.
+
+| Against | Information | v300 | v1200 | v1300 |
+| --- | --- | --- | --- | --- |
+| Generalist, meta decks | fair | 54.9% | 69.5% | 63.5% |
+| Generalist, meta decks | early | 56.7% | 72.0% | 67.3% (64.3% to 70.1%) |
+| Generalist, Barbarian King decks | fair | 65.7% | 75.5% | 74.4% |
+| Generalist, Evo Archer Queen decks | fair | 47.4% | 67.3% | 62.6% |
+| Unseen recorded players | fair | 88.7% | 93.1% | 90.7% |
+| A-hog26-v0 (imitation) | fair | 82.4% | 76.2% | 87.2% |
+
+Gate for v1300: not passed, the meta interval starts at 64.3%, 65% needed.
+
 ## A-hog26-v300, league (11 December 2026)
 
 1,000 games per matchup and condition, half on each side, sampled actions, the 21-tick delay for both sides, levels 16.
