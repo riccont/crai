@@ -81,7 +81,8 @@ def _layout(spec: dict, n: int) -> tuple[dict, int]:
     out, at = {}, 0
     full = {f"o_{k}": ((n, 2, *shape), dt) for k, (shape, dt) in spec.items()} | {
         "action": ((n, 2), "int32"), "reward": ((n,), "float32"), "done": ((n,), "bool"),
-        "live": ((n,), "bool"), "start": ((n,), "bool"), "net": ((n,), "int32")}
+        "live": ((n,), "bool"), "start": ((n,), "bool"), "net": ((n,), "int32"),
+        "where": ((n, 2), "int64")}                                # (battle, decision) of the decision to make next
     for k, (shape, dt) in full.items():
         out[k] = (shape, dt, at)
         at += (int(np.prod(shape)) * np.dtype(dt).itemsize + 63) // 64 * 64
@@ -100,12 +101,22 @@ class _Slot:
         self.env = E.make(reward=E.reward_fn(reward), quick=True)
         self.new: list[tuple[int, dict]] = []                      # (seat, observation) to put in the shared arrays
         self.ep: Episode | None = None
+        self.n, self.k, self.credits = 0, 0, []                    # battles begun here, decisions in this one, credits due
+        w = reward or {}
+        self.credit = None
+        if w.get("play_elixir") or w.get("play_tower"):
+            from hog26.credit import PlayCredit
+            self.credit = PlayCredit(self.env.env.engine, w.get("play_elixir", 0.0), w.get("play_tower", 0.0))
 
     def begin(self, ep: Episode | None) -> None:
         self.ep = ep
         self.v["live"][self.i], self.v["start"][self.i] = ep is not None, True
         if ep is None:
             return
+        self.n, self.k = self.n + 1, 0
+        self.v["where"][self.i] = self.n, 0
+        if self.credit:
+            self.credit.reset(ep.agent_team)
         sides = (ep.agent, ep.opponent) if ep.agent_team == 0 else (ep.opponent, ep.agent)
         unread = ep.script is not None and ep.then_net is None              # a ghost to the end needs no inputs
         obs, _ = self.env.reset(E.Matchup(*sides, shuffle=0 if ep.script else 1), ep.seed,
@@ -128,8 +139,14 @@ class _Slot:
             theirs = self.ghost.act(self.env.env.battle_state, 1 - self.ep.agent_team, self.foe_mask)
             if not self.ghost.todo and self.ep.then_net is not None:
                 v["net"][i] = self.ep.then_net
+        prev = self.env.env.battle_state
         obs, rew, _, _, info = self.env.env.step({self.who[0]: mine, self.who[1]: theirs})
         v["reward"][i], v["done"][i] = rew[self.who[0]], not self.env.env.agents
+        if self.credit:
+            self.credits += [(self.n, k, x) for k, x in self.credit.see(self.k, prev, self.env.env.battle_state,
+                                                                        self.env.env.last_results)]
+        self.k += 1
+        v["where"][i] = self.n, self.k
         if self.env.env.agents:
             self.show(obs)
             return None
@@ -184,6 +201,9 @@ def _worker(conn, name: str, layout: dict, mine: list[list[int]], reward: dict |
                     views["done"][i] = False
                     continue
                 r = slots[i].step()
+                if slots[i].credits:                               # what earlier plays earned, for the league to write back
+                    over.append({"env": i, "credit": slots[i].credits})
+                    slots[i].credits = []
                 if r is not None:
                     over.append(r)
                     slots[i].begin(spare.pop(i))
@@ -228,6 +248,7 @@ class Arena:
         pack = Packer(probe.env.obs_builder)
         one = pack(probe.reset(E.Matchup(side, side), 0)[0]["blue"])
         self.keys, self.n, self.source = list(one), 2 * workers * per_group, source
+        self.credits: list[tuple[int, int, int, float]] = []
         layout, size = _layout({k: (x.shape, x.dtype.str) for k, x in one.items()}, self.n)
         self.shm = shared_memory.SharedMemory(create=True, size=size)
         self.v = _views(layout, self.shm.buf)
@@ -272,10 +293,14 @@ class Arena:
             self.fresh[w] = {}
 
     def wait(self, g: int) -> list[dict]:
-        """Finish stepping group ``g``: the battles that ended. Their envs already show the next battle."""
+        """Finish stepping group ``g``: the battles that ended. Their envs already show the next battle. Play credits go
+        to ``self.credits`` as (env, battle, decision, value), the battle counted from 1 per env."""
         over = []
         for w, c in enumerate(self.conns):
             for r in self._answer(c):
+                if "credit" in r:
+                    self.credits += [(r["env"], *x) for x in r["credit"]]
+                    continue
                 over.append(r)
                 self.fresh[w][r["env"]] = self.source(r["env"])
         return over

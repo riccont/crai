@@ -119,15 +119,37 @@ class Rollout:
         self.rew, self.val = np.zeros((n, steps), np.float32), np.zeros((n, steps), np.float32)
         self.act, self.logp = np.zeros((n, steps), np.int64), np.zeros((n, steps), np.float32)
         self.seat_net = np.full(n, GHOST - 1)
+        self.where = np.zeros((n, steps, 2), np.int64)              # (battle, decision) of each, to put play credits on
+        self.placed = self.lost = 0.0
 
-    def play(self, me: Player, players: dict[int, Player]):
-        """``me`` has two memories per env: the agent's, then those of the seats where it meets itself."""
+    def credit(self, items, upto: int) -> list:
+        """Adds each play credit (env, battle, decision, value) to that decision's reward if it is among the first
+        ``upto`` steps here. Returns the others."""
+        left = []
+        for e, b, k, x in items:
+            t = np.flatnonzero((self.where[e, :upto, 0] == b) & (self.where[e, :upto, 1] == k))
+            if len(t):
+                self.rew[e, t[0]] += x
+                self.placed += abs(x)
+            else:
+                left.append((e, b, k, x))
+        return left
+
+    def play(self, me: Player, players: dict[int, Player], before: "Rollout | None" = None):
+        """``me`` has two memories per env: the agent's, then those of the seats where it meets itself. Play credits go
+        to their decisions here or in ``before``, the rollout played just before, which is then trained on."""
         a, h0, over, n = self.a, me.h[:, :self.a.n].clone(), [], self.a.n
+        self.placed = self.lost = 0.0
 
         def finish(g, t):
             over.extend(a.wait(g))
             s = a.group[g]
             self.rew[s, t], self.done[s, t] = a.v["reward"][s], a.v["done"][s]
+            if a.credits:
+                left = self.credit(a.credits, t + 1)
+                left = before.credit(left, self.steps) if before is not None else left
+                self.lost += sum(abs(x[3]) for x in left)
+                a.credits = []
         for t in range(self.steps):
             for g in (0, 1):
                 if t:
@@ -140,6 +162,7 @@ class Rollout:
                 for k, x in obs.items():
                     self.obs[k][s, t] = x
                 self.start[s, t] = start
+                self.where[s, t] = v["where"][s]
                 same = net == SELF                                 # its own seats join its batch
                 both = {k: np.concatenate([x, v[f"o_{k}"][rows[same], 1]]) for k, x in obs.items()}
                 act, logp, val = me.act(both, np.concatenate([rows, n + rows[same]]), np.concatenate([start, fresh[same]]))
@@ -338,12 +361,22 @@ def main() -> None:
         roll = Rollout(arena, cfg["rollout"], dev)
         me, guide = Player(net, 2 * arena.n, dev), Anchor(anchor, arena.n, dev) if anchor else None
         latest = f"{cfg['family']}-{cfg['deck']}-latest.pt"
+        late = bool(cfg["reward"].get("play_elixir") or cfg["reward"].get("play_tower"))
+        if late:                                   # credits for a play arrive up to a rollout later: train one behind
+            ahead = Rollout(arena, cfg["rollout"], dev)
+            net.eval()
+            with playing(dev):
+                played = roll.play(me, players)
         for u in range(first + 1, base + a.updates + 1):
             t0 = time.time()
             net.eval()
             pull = beta
             with playing(dev):
-                h0, last, over = roll.play(me, players)
+                if late:
+                    nxt = ahead.play(me, players, before=roll)
+                    (h0, last, over), played = played, nxt
+                else:
+                    h0, last, over = roll.play(me, players)
             t1 = time.time()
             ref = guide.see(roll, cfg["batch_envs"]) if guide and pull > 0 else None
             net.train()
@@ -355,6 +388,10 @@ def main() -> None:
                 elif r["anchor_kl"] < cfg["anchor_target"] / band:
                     beta = max(beta / 1.5, cfg["anchor_floor"])
                 r["anchor"] = round(beta, 5)
+            if late:
+                plays = int(((roll.act > 0) & (roll.act <= M.SLOTS * M.N_TILES)).sum())
+                r |= {"credit": round(roll.placed / max(1, plays), 4), "credit_lost": round(ahead.lost, 2)}
+                roll, ahead = ahead, roll
             match.note(over)
             games, decisions = games + len(over), decisions + arena.n * cfg["rollout"]
             by = defaultdict(list)

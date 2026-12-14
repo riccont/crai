@@ -4,7 +4,7 @@ from dataclasses import replace
 import msgspec
 import numpy as np
 import pytest
-from royalegym.reward import CombinedReward, CrownReward, ElixirTradeReward, TowerHPReward, WinLossReward
+from royalegym.reward import CombinedReward, CrownReward, TowerHPReward, WinLossReward
 
 from hog26 import env as E
 from hog26.catalog import catalogue
@@ -15,7 +15,7 @@ from test_env import HOG
 
 @pytest.fixture(scope="module")
 def pair():
-    plain = CombinedReward([(WinLossReward(), 1.0), (CrownReward(), .25), (TowerHPReward(), .5), (ElixirTradeReward(), .02)])
+    plain = CombinedReward([(WinLossReward(), 1.0), (CrownReward(), .25), (TowerHPReward(), .5), (E.LevelElixirTrade(), .02)])
     return E.make(quick=True), E.make(reward=plain)
 
 

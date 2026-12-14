@@ -95,7 +95,25 @@ class TowerHP(TowerHPReward):
         return super().get_reward(team, prev, state, results)
 
 
-class ElixirTrade(ElixirTradeReward):
+# A unit's hit points against its card's row in the catalogue, by level. The catalogue lists one level, and RoyaleGym's
+# elixir trade prices a unit only when its hit points equal the row's: at level 16 no unit did (35,489 of 35,489 in 12
+# random meta battles), so the term paid nothing for kills and charged every spell. Measured: 1.595 to 1.605 at level 16
+# for every card's own unit. Units a card produces (a Witch's skeletons, a Goblin Gang's spear goblins) stay unpriced.
+LEVEL_HP = {16: 1.598}
+
+
+class LevelElixirTrade(ElixirTradeReward):
+    """RoyaleGym's elixir trade with units priced at their level (``LEVEL_HP``; other levels as RoyaleGym prices them)."""
+
+    def unit_value(self, e):
+        row = self.own_unit.get(e.card_id)
+        scale = LEVEL_HP.get(getattr(e, "level", 0))
+        if row is None or scale is None or (e.radius, e.flying) != row[1:]:
+            return super().unit_value(e)
+        return self.value[e.card_id] if abs(e.max_hp - row[0] * scale) <= max(2.0, 0.01 * e.max_hp) else 0
+
+
+class ElixirTrade(LevelElixirTrade):
     """The same numbers. Most steps nothing dies and no spell is cast, which is seen at once, for both sides."""
     _step: tuple = (None, None, False)
 
