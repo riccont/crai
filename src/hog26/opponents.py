@@ -47,7 +47,7 @@ def ghosts(data: Path, split: str, limit: int | None = None) -> list[Script]:
         for r in rows:
             at[r["line"]].append(r)
         last = max(at)
-        with gzip.open(file, "rt", encoding="utf-8") as fh:
+        with gzip.open(compat.here(file), "rt", encoding="utf-8") as fh:
             for i, text in enumerate(fh):
                 if i > last:                                       # nothing further down this file is wanted
                     break

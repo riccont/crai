@@ -17,6 +17,29 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def here(path: str | Path) -> Path:
+    """A path the data index stored, for this copy of the project: relative ones are under ROOT, and absolute ones made
+    in a copy that has since moved are found again by their part inside the project."""
+    p = Path(path)
+    if not p.is_absolute():
+        return ROOT / p
+    if p.exists():
+        return p
+    parts = p.parts
+    for k in range(len(parts) - 1, -1, -1):
+        if parts[k] == ROOT.name:
+            return ROOT.joinpath(*parts[k + 1:])
+    return p
+
+
+def stored(path: Path) -> str:
+    """How the data index keeps a path: relative to ROOT when inside it, so the project can move."""
+    try:
+        return Path(path).resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
 ENGINE_CONFIG = ROOT / "configs" / "engine.yaml"
 PACKAGES = ("royalesim", "royalegym", "royalelearn", "royaleimitate")
 

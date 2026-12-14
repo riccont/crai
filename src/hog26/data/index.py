@@ -45,7 +45,7 @@ def _part(job: tuple[str, str, str]) -> tuple[list[dict], list[dict]]:
                     continue
                 fh.write(r.to_json() + "\n")
                 rows.append({
-                    "dataset": dataset, "file": str(out), "line": line, "tag": r.tag, "hash": r.content_hash,
+                    "dataset": dataset, "file": compat.stored(out), "line": line, "tag": r.tag, "hash": r.content_hash,
                     "deck0": sorted(f"{d.card}:{d.form}" for d in r.decks[0]),
                     "deck1": sorted(f"{d.card}:{d.form}" for d in r.decks[1]),
                     "levels0": sorted(d.level for d in r.decks[0]), "levels1": sorted(d.level for d in r.decks[1]),

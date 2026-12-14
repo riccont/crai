@@ -104,7 +104,7 @@ def _job(a: tuple[str, list[list[dict]], str]) -> list[tuple[str, int, int]]:
     """Some matches of one source file; each is a list of its wanted sides."""
     file, matches, out_dir = a
     want, done = {m[0]["line"]: m for m in matches}, []
-    with gzip.open(file, "rt", encoding="utf-8") as fh:
+    with gzip.open(compat.here(file), "rt", encoding="utf-8") as fh:
         for i, text in enumerate(fh):
             if i in want:
                 done += _match(Replay.from_json(text), want.pop(i), Path(out_dir))

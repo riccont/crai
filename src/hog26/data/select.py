@@ -61,7 +61,7 @@ def _check_file(job: tuple[str, list[int], int, int]) -> list[tuple[tuple[str, i
     from hog26.data import resim
     from hog26.data.unified import Replay
     want, out, cfg = set(lines), [], compat.check()
-    with gzip.open(file, "rt", encoding="utf-8") as fh:
+    with gzip.open(compat.here(file), "rt", encoding="utf-8") as fh:
         for i, text in enumerate(fh):
             if i in want:
                 out.append(((file, i), _verdict(resim.resimulate(Replay.from_json(text), cfg, slack=slack, end_lag=offset))))

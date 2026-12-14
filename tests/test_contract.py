@@ -52,3 +52,12 @@ def test_the_policys_input_does_not_move_when_simulator_only_values_are_wiped(wi
             ob, *_ = b.env.step(act)
             steps += 1
     assert steps > 500 and (differed or not wide)            # the wipe did change the raw observation, so the check means something
+
+
+def test_stored_data_paths_follow_the_project_when_it_moves():
+    from pathlib import PureWindowsPath
+    from hog26 import compat
+    moved = PureWindowsPath("C:/elsewhere/old place") / compat.ROOT.name / "data" / "unified" / "a.jsonl.gz"
+    assert compat.here(str(moved)) == compat.ROOT / "data" / "unified" / "a.jsonl.gz"
+    assert compat.here("data/unified/a.jsonl.gz") == compat.ROOT / "data" / "unified" / "a.jsonl.gz"
+    assert compat.stored(compat.ROOT / "data" / "x.gz") == "data/x.gz"
