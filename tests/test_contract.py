@@ -61,3 +61,20 @@ def test_stored_data_paths_follow_the_project_when_it_moves():
     assert compat.here(str(moved)) == compat.ROOT / "data" / "unified" / "a.jsonl.gz"
     assert compat.here("data/unified/a.jsonl.gz") == compat.ROOT / "data" / "unified" / "a.jsonl.gz"
     assert compat.stored(compat.ROOT / "data" / "x.gz") == "data/x.gz"
+
+
+def test_a_model_from_another_card_table_loads_only_when_its_card_ids_are_the_same(tmp_path):
+    import torch
+
+    from hog26 import checkpoint, compat
+    from hog26.model import Policy
+    src = compat.ROOT / "checkpoints" / "A-hog26-v0.pt"
+    c = torch.load(src, map_location="cpu", weights_only=False)
+    for table, ok in ((compat.pins()["same_card_ids"][0], True), ("0000000000000000", False)):
+        c["env"]["card_table_fnv1a64"] = table
+        torch.save(c, tmp_path / "m.pt")
+        if ok:
+            assert isinstance(checkpoint.load(tmp_path / "m.pt", None)[0], Policy)
+        else:
+            with pytest.raises(compat.EngineMismatch):
+                checkpoint.load(tmp_path / "m.pt", None)

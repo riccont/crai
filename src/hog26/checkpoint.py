@@ -27,11 +27,13 @@ def engine_info() -> dict:
 
 
 def load(path, env, device="cpu"):
-    """Refuses a checkpoint made on another card table: its card ids would mean other cards."""
+    """Refuses a checkpoint made on another card table, whose card ids would mean other cards, unless configs/engine.yaml
+    lists that table under ``same_card_ids``."""
     from hog26.model import Policy
     c = torch.load(path, map_location="cpu", weights_only=False)
     now = engine_info()
-    if c["env"].get("card_table_fnv1a64") != now["card_table_fnv1a64"]:
+    same = {now["card_table_fnv1a64"], *compat.pins().get("same_card_ids", [])}
+    if c["env"].get("card_table_fnv1a64") not in same:
         raise compat.EngineMismatch(f"{path} was trained on {c['env'].get('card_table')}, this engine runs "
                                     f"{now['card_table']}; see docs/UPGRADE_ENGINE.md")
     hp = dict(c["hp"])

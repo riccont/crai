@@ -5,9 +5,9 @@ description = "Hog 2.6 Cycle specialist trained 100% offline in RoyaleSim (resea
 license = "Apache-2.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-  "royalesim==0.1.68",
-  "royalegym[all]==0.1.36",
-  "royalelearn[torch]==0.5.27",
+  "royalesim==0.1.71",
+  "royalegym[all]==0.1.37",
+  "royalelearn[torch]==0.5.28",
   "royaleimitate[replays]==0.2.18",
   "torch>=2.6",
   "numpy>=2.0",

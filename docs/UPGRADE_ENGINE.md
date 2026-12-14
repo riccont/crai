@@ -10,8 +10,8 @@ RoyaleSim and RoyaleGym are upgraded together, never one alone.
 4. If the catalogue or the card table changed (`card_table_fnv1a64` in the stamp), rebuild the imitation caches, refresh
    the ghost pool, and fine-tune from the last checkpoint. Every checkpoint and report records the stamp it was made on.
 
-## Known gap: the 8 December 2026 balance update
-RoyaleSim 0.1.68 (released 7 December) has the season's new cards, the Barbarian King and the Evo Archer Queen, but not
-the balance update of 8 December. Measured at level 11: P.E.K.K.A 3760 HP (live 3891), Ram Rider 1766 (live 1861), and the
-Evo Cannon's barrage has no 0.75 s delay. `python -m hog26.balance` prints which values the installed engine has. When a
-release carries them, upgrade and fine-tune.
+## 14 December 2026: RoyaleSim 0.1.71, RoyaleGym 0.1.37, RoyaleLearn 0.5.28
+0.1.68 lacked the balance update of 8 December (P.E.K.K.A 3760 HP at level 11, live 3891; Ram Rider 1766, live 1861).
+0.1.71 has it: `python -m hog26.balance` prints the values. The card table moved from `cards-172612006-20261207.1` to
+`.3` with the same 144 card ids, so the earlier table is listed under `same_card_ids` in `configs/engine.yaml` and the
+models made on it still load. Every number in RESULTS.md up to v1300 was measured on 0.1.68.

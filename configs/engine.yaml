@@ -1,10 +1,15 @@
 # The engine this project runs on. Upgrade RoyaleSim and RoyaleGym together (docs/UPGRADE_ENGINE.md);
 # hog26.compat.check() refuses to run when the installed versions differ from these pins.
 packages:
-  royalesim: "0.1.68"
-  royalegym: "0.1.36"
-  royalelearn: "0.5.27"
+  royalesim: "0.1.71"
+  royalegym: "0.1.37"
+  royalelearn: "0.5.28"
   royaleimitate: "0.2.18"
+
+# Earlier card tables (card_table_fnv1a64) that number every card as the installed one does: models made on them still
+# load. 158e24353731a589 = cards-172612006-20261207.1 (RoyaleSim 0.1.68), the same 144 card ids as .3 (0.1.71), measured
+# on 14 December 2026: only values changed (the 8 December balance update). Fine-tune such a model before judging it.
+same_card_ids: ["158e24353731a589"]
 
 # Which client's data the battles run: royalesim.client_arms(client) gives the calibration overrides.
 # "17.456-20261207" = game build 172612006 with its Season 90 content (card table cards-172612006-20261207.1).
