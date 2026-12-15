@@ -156,11 +156,12 @@ def main() -> None:
     ap.add_argument("--greedy", action="store_true", help="always the first choice (of card, then of tile), for both players; default: sample")
     ap.add_argument("--only", help="comma-separated matchups (a quick check; the gate needs them all)")
     ap.add_argument("--fair", action="store_true", help="only with the agent's early information off")
+    ap.add_argument("--out", help="folder for the reports, default reports/; e.g. one per engine version")
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
     compat.full_speed()
     cfg = yaml.safe_load(open(compat.ROOT / "configs" / "eval.yaml", encoding="utf-8"))
-    data, ckpt, out = compat.ROOT / "data", compat.ROOT / "checkpoints", compat.ROOT / "reports"
+    data, ckpt, out = compat.ROOT / "data", compat.ROOT / "checkpoints", Path(a.out or compat.ROOT / "reports")
     if a.smoke:
         data, ckpt = data / "smoke", data / "smoke" / "checkpoints"
         out = data / "reports"

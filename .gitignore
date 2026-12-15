@@ -11,6 +11,6 @@ __pycache__/
 !/checkpoints/A-hog26-v0.pt
 !/checkpoints/B-general-v0.pt
 /cache/
-/reports/*.json
+/reports/**/*.json
 !.gitkeep
 *.egg-info/

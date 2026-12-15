@@ -66,6 +66,8 @@ class Matchmaker:
         elif kind == "past":
             k = r.randrange(len(self.past))
             label, net = f"past/{self.past[k]}", PAST + k
+        elif kind == "imitation":
+            net = PAST + c["past_slots"]               # its own slot, after the past versions'
         elif kind == "ghosts":
             s = r.choice(self.scripts)
             if c.get("ghost_ticks"):                   # the recording plays the opening, then the generalist reacts
@@ -346,8 +348,14 @@ def main() -> None:
     players: dict[int, Player] = {GENERAL: Player(general, n_envs, dev)}
     env = E.make()
 
+    own = not a.scratch and cfg["opponents"].get("imitation", 0) > 0    # imitation has its own share: not drawn as a past one
+    if own:
+        players[PAST + cfg["past_slots"]] = Player(checkpoint.load(find(cfg["imitation"]), env, dev)[0].eval(), n_envs, dev)
+    else:
+        cfg["opponents"]["imitation"] = 0
+
     def load_past() -> None:
-        match.past = match.pick_past(list(rounds))
+        match.past = match.pick_past([n for n in rounds if not own or n != cfg["imitation"]])
         match.loaded += 1
         for k, r in enumerate(match.past):
             players[PAST + k] = Player(checkpoint.load(find(r), env, dev)[0].eval(), n_envs, dev)

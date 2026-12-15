@@ -15,8 +15,22 @@ as below, kept it too. Quick checks on 0.1.71, meta decks, fair information, 400
 | --- | --- | --- | --- | --- |
 | 70.8% | 70.5% | 66.5% | 72.8% | 71.8% |
 
-The fine-tuned versions are kept apart from the published ones of the same numbers, which were made on 0.1.68. None has a
-full evaluation on 0.1.71 yet; every full evaluation below was played on 0.1.68.
+v1350, picked by that check, over 1,000 games per matchup on 0.1.71 (15 December), with v300 played again there as the
+baseline ([v1350](reports/engine-0.1.71/A-hog26-v1350.md), [v300](reports/engine-0.1.71/A-hog26-v300.md)):
+
+| Against | Information | v300 | v1350 | 95% interval |
+| --- | --- | --- | --- | --- |
+| Generalist, meta decks | fair | 57.5% | 72.2% | 69.3% to 74.9% |
+| Generalist, meta decks | early | 57.7% | 72.6% | 69.8% to 75.3% |
+| Generalist, Barbarian King decks | fair | 64.3% | 79.1% | 76.5% to 81.5% |
+| Generalist, Evo Archer Queen decks | fair | 45.2% | 65.4% | 62.4% to 68.3% |
+| Unseen recorded players | fair | 88.2% | 95.6% | 94.1% to 96.7% |
+| A-hog26-v0 (imitation) | fair | 83.4% | 81.1% | 78.6% to 83.4% |
+| A-hog26-v0 (imitation) | early | 85.2% | 81.0% | 78.5% to 83.3% |
+
+Gate: not passed. The meta bar is cleared, but with early information the imitation model is beaten less often than v300
+beats it (85.2% to 81.0%). The recorded players' scripts were validated on 0.1.68. Every full evaluation below was played
+on 0.1.68; this v1350 is the 0.1.71 fine-tune of v1200, not the v1350 of the quick checks below.
 
 ## A-hog26-v1200, each card play paid on its own decision (14 December 2026)
 

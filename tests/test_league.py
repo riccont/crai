@@ -57,6 +57,16 @@ def test_the_matchmaker_keeps_the_configured_shares_and_meets_hard_rounds_more()
     assert len(m.recent["past/b"]) == n
 
 
+def test_the_imitation_model_keeps_its_own_share_and_slot():
+    cfg = dict(opponents=dict(general=.8, past=.1, imitation=.1), past_slots=2, agent_early_off=.3, opponent_early_off=.5,
+               hard=.4, hard_keep=5)
+    m = Matchmaker(cfg, pool(), [], random.Random(3))
+    m.past = ["b"]
+    eps = [m(0) for _ in range(4000)]
+    assert abs(sum(e.label == "imitation" for e in eps) / 4000 - 0.1) < 0.02
+    assert all((e.label == "imitation") == (e.net == PAST + 2) for e in eps)
+
+
 def test_decks_that_beat_the_agent_come_back():
     cfg = dict(opponents=dict(general=1.0), past_slots=2, agent_early_off=.3, opponent_early_off=.5, hard=.4, hard_keep=5)
     m = Matchmaker(cfg, pool(), [], random.Random(2))
