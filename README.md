@@ -42,12 +42,7 @@ Whole battles: <a href="docs/assets/battles/battle1.mp4">1</a> · <a href="docs/
 
 | File | Role | Learns from | Status |
 | --- | --- | --- | --- |
-| `A-hog26-v0.pt` | Hog 2.6 specialist, imitation only | 10,374 validated match sides (1,143 more held out) | trained |
-| `B-general-v0.pt` | Generalist that plays any deck; the frozen sparring partner | 9,464 validated match sides of meta matches, plus the sets above | trained |
-| `A-hog26-v300.pt` | Hog 2.6 specialist after 300 league updates | the league | evaluated, gate not passed |
-| `A-hog26-v1200.pt` | Hog 2.6 specialist with each card play paid on its own decision, strongest against the generalist | the league | published, evaluated, gate not passed |
-| `A-hog26-v1300.pt` | the same run 100 updates on: weaker on meta decks, ahead of v300 in every matchup | the league | evaluated, gate not passed |
-| `A-hog26-v350.pt`, `v400`, ... | Hog 2.6 specialist, named by its league updates, kept every 50 | the league | kept |
+| [`A-hog26-v1200.pt`](checkpoints/A-hog26-v1200.pt) | Hog 2.6 specialist, the best so far | imitation of 10,374 validated match sides, then the league | published, evaluated, gate not passed |
 
 Names are `<family>-<deck>-v<update>.pt`. See the [model guide](checkpoints/README.md).
 
