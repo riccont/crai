@@ -31,3 +31,7 @@
 - Sets selected again on the corrected index: specialist 6,181, pretrain 5,336, ghosts 1,823 (173 held out).
 - `hog26.arena` (many battles at once, shared by training and evaluation), `hog26.league` (PPO), `hog26.evaluate`
   (1,000 games per matchup, intervals, gates). Smoke runs pass; no trained model yet.
+
+## 2026-12-15
+- RoyaleSim 0.1.71, with the 8 December balance update. v300 played again on it as the gate's baseline.
+- The imitation model has its own 10% of the league's battles. `A-hog26-v1600` passes the gate: the first model to do so.

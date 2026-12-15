@@ -6,7 +6,7 @@ __pycache__/
 /runs/
 /checkpoints/*
 !/checkpoints/README.md
-!/checkpoints/A-hog26-v1200.pt
+!/checkpoints/A-hog26-v1600.pt
 /cache/
 /reports/**/*.json
 !.gitkeep

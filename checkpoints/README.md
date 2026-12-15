@@ -3,11 +3,11 @@
 ## Published
 
 Only the best model is published. It is about 6 MB. Win rates are over 1,000 games per matchup without early information;
-full report in [reports/](../reports/A-hog26-v1200.md).
+full report in [reports/](../reports/engine-0.1.71/A-hog26-v1600.md).
 
 | File | Generalist, meta decks | Unseen recorded players | Imitation start | Gate |
 | --- | --- | --- | --- | --- |
-| `A-hog26-v1200.pt` | 69.5% | 93.1% | 76.2% | not passed: behind v300 against the imitation start |
+| `A-hog26-v1600.pt` | 72.9% | 97.1% | 90.5% | passed |
 
 The evaluation also needs its opponents, `A-hog26-v0.pt` and `B-general-v0.pt`. They are not published;
 [docs/training.md](../docs/training.md) has the steps that make them.
@@ -30,7 +30,7 @@ versions the models it came from.
 ```python
 from hog26 import checkpoint, env
 
-net, info = checkpoint.load("checkpoints/A-hog26-v1200.pt", env.make())
+net, info = checkpoint.load("checkpoints/A-hog26-v1600.pt", env.make())
 ```
 A model made on another card table is refused, because its card numbers could mean other cards, unless
 `configs/engine.yaml` lists that table under `same_card_ids`.

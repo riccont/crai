@@ -8,7 +8,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="Apache 2.0"></a>
   <img src="https://img.shields.io/badge/Python-3.12-3776AB.svg" alt="Python 3.12">
   <img src="https://img.shields.io/badge/Learning-IL_%2B_PPO_league-EE4C2C.svg" alt="Imitation learning and a PPO league">
-  <img src="https://img.shields.io/badge/Engine-RoyaleSim_0.1.68-2ea44f.svg" alt="RoyaleSim 0.1.68">
+  <img src="https://img.shields.io/badge/Engine-RoyaleSim_0.1.71-2ea44f.svg" alt="RoyaleSim 0.1.71">
   <img src="https://img.shields.io/badge/Play-offline_only-critical.svg" alt="Offline only">
 </p>
 <p align="center">
@@ -23,18 +23,18 @@
 <p align="center">
   <img src="docs/assets/battles.gif" width="948" alt="Six battles side by side, drawn as simple shapes from the simulator's state">
 </p>
-<p align="center"><sub>A-hog26-v1200 (blue) against the frozen generalist on six meta decks in RoyaleSim, the 21-tick delay for both sides and no early information,<br>
-the same 45 seconds of each battle at 2x speed. The first six battles of a fixed seed, not picked: the model won four.
+<p align="center"><sub>A-hog26-v1600 (blue) against the frozen generalist on six meta decks in RoyaleSim, the 21-tick delay for both sides and no early information,<br>
+the same 45 seconds of each battle at 2x speed. The first six battles of a fixed seed, not picked: the model won five. A battle that is over stays on its last frame.
 Whole battles: <a href="docs/assets/battles/battle1.mp4">1</a> · <a href="docs/assets/battles/battle2.mp4">2</a> ·
 <a href="docs/assets/battles/battle3.mp4">3</a> · <a href="docs/assets/battles/battle4.mp4">4</a> ·
 <a href="docs/assets/battles/battle5.mp4">5</a> · <a href="docs/assets/battles/battle6.mp4">6</a></sub></p>
 
 > [!NOTE]
-> **Status, 14 December 2026: `A-hog26-v1200` is the best model so far.** Over 1,000 games per matchup it beats the
-> generalist 69.5% of the time on meta decks without early information (gate: 65% at the bottom of the interval, reached),
-> unseen recorded players 93%, and its own imitation start 76%, behind v300's 82%, so the gate is not passed yet. It is the
-> one published in `checkpoints/`. Full
-> numbers in [RESULTS.md](RESULTS.md).
+> **Status, 15 December 2026: `A-hog26-v1600` is the best model, and the first to pass the gate.** Over 1,000 games per
+> matchup without early information it beats the generalist 72.9% of the time on meta decks (95% interval from 70.1%; the
+> gate asks for 65%), unseen recorded players 97.1%, and its own imitation start 90.5%. No matchup fell behind v300. These
+> are simulator results against this project's own opponents, not against live players. Full numbers in
+> [RESULTS.md](RESULTS.md).
 
 **The deck:** Hog Rider · Musketeer (Hero) · Ice Golem · Ice Spirit · Skeletons (Evo) · Cannon (Evo) · Fireball · The Log
 
@@ -42,7 +42,7 @@ Whole battles: <a href="docs/assets/battles/battle1.mp4">1</a> · <a href="docs/
 
 | File | Role | Learns from | Status |
 | --- | --- | --- | --- |
-| [`A-hog26-v1200.pt`](checkpoints/A-hog26-v1200.pt) | Hog 2.6 specialist, the best so far | imitation of 10,374 validated match sides, then the league | published, evaluated, gate not passed |
+| [`A-hog26-v1600.pt`](checkpoints/A-hog26-v1600.pt) | Hog 2.6 specialist, the best so far | imitation of 10,374 validated match sides, then the league | published, evaluated, gate passed |
 
 Names are `<family>-<deck>-v<update>.pt`. See the [model guide](checkpoints/README.md).
 
@@ -55,7 +55,7 @@ Names are `<family>-<deck>-v<update>.pt`. See the [model guide](checkpoints/READ
 - **A league.** PPO against the generalist, earlier versions, itself, and recorded human players.
 - **Evaluation with gates.** 1,000 games per matchup, half on each side, with 95% intervals. Opponents met in training are marked.
 
-**408,398 replays indexed · 144 cards in the engine · 1.5M parameters · 50 tests**
+**408,398 replays indexed · 144 cards in the engine · 1.5M parameters · 58 tests**
 
 ## Training flow
 
@@ -118,7 +118,8 @@ The [installation guide](docs/getting_started.md) covers the datasets and a smal
 - **Early information.** By default the model is also trained to use enemy plays shortly before they land and where enemy
   spells will hit. No player can see that. Reports give results with it (`early`) and without it (`fair`); only `fair`
   compares with human play.
-- **Balance.** RoyaleSim 0.1.68 does not have the balance update of 8 December 2026.
+- **Balance.** RoyaleSim 0.1.71 has the hit points of the 8 December 2026 balance update. The Evo Cannon's new 0.75 s barrage
+  delay has not been checked in it.
 - **Recorded players do not react.** They repeat what they did in their own match, so they test defence more than strategy.
 
 ## Offline only

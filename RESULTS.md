@@ -1,9 +1,37 @@
 # Results
 
-The best model so far is **A-hog26-v1200**: the league with each card play paid on the decision that made it. It beats the
-generalist on meta decks 69.5% of the time without early information (v300: 54.9%), clearing the 65% bar at the bottom of
-the 95% interval. It does not pass the gate: against its imitation start it fell behind v300 (82.4% to 76.2%). Full report:
-[reports/A-hog26-v1200.md](reports/A-hog26-v1200.md).
+The best model is **A-hog26-v1600**, the first to pass the gate: 65% against the generalist on meta decks at the bottom of
+the 95% interval, and no matchup behind the baseline, v300. Full report:
+[reports/engine-0.1.71/A-hog26-v1600.md](reports/engine-0.1.71/A-hog26-v1600.md).
+
+## A-hog26-v1600, always meeting the imitation model (15 December 2026)
+
+v1200 and v1350 cleared the meta bar but fell behind v300 against the imitation model. The league picks past opponents by how
+little the agent beats them, so that model was hardly met. It now has its own share, 10% of the battles. 300 updates from
+v1350, everything else as before, on RoyaleSim 0.1.71.
+
+Quick checks, fair information, 400 games per matchup, on other battles than the full evaluation's (`--seed 77`):
+
+| Against | v1400 | v1450 | v1500 | v1550 | v1600 | v1650 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Generalist, meta decks | 64.0% | 72.0% | 67.2% | 73.2% | 72.0% | 74.2% |
+| A-hog26-v0 (imitation) | 89.5% | 90.0% | 86.2% | 89.0% | 93.2% | 88.8% |
+
+v1600 had the best two together. Over 1,000 games per matchup on 0.1.71:
+
+| Against | Information | v300 | v1350 | v1600 | 95% interval |
+| --- | --- | --- | --- | --- | --- |
+| Generalist, meta decks | fair | 57.5% | 72.2% | 72.9% | 70.1% to 75.6% |
+| Generalist, meta decks | early | 57.7% | 72.6% | 74.0% | 71.2% to 76.6% |
+| Generalist, Barbarian King decks | fair | 64.3% | 79.1% | 77.4% | 74.7% to 79.9% |
+| Generalist, Evo Archer Queen decks | fair | 45.2% | 65.4% | 66.0% | 63.0% to 68.9% |
+| Unseen recorded players | fair | 88.2% | 95.6% | 97.1% | 95.9% to 98.0% |
+| A-hog26-v0 (imitation) | fair | 83.4% | 81.1% | 90.5% | 88.5% to 92.2% |
+| A-hog26-v0 (imitation) | early | 85.2% | 81.0% | 90.3% | 88.3% to 92.0% |
+
+Gate: passed. What it does not show: the generalist and the imitation model were both met in training, the second now on
+purpose, so those rows can overstate general strength. Only the recorded players were not, and they do not react. Against
+the generalist v1600 is level with v1350; the gain is against the imitation model.
 
 ## On RoyaleSim 0.1.71, with the 8 December balance update (14 December 2026)
 
