@@ -156,6 +156,7 @@ def main() -> None:
     ap.add_argument("--greedy", action="store_true", help="always the first choice (of card, then of tile), for both players; default: sample")
     ap.add_argument("--only", help="comma-separated matchups (a quick check; the gate needs them all)")
     ap.add_argument("--fair", action="store_true", help="only with the agent's early information off")
+    ap.add_argument("--seed", type=int, help="other battles than the evaluation's: pick a version on these, judge it on those")
     ap.add_argument("--out", help="folder for the reports, default reports/; e.g. one per engine version")
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
@@ -168,12 +169,12 @@ def main() -> None:
         cfg |= {"games": 2, "early": [True], "workers": 2, "per_group": 3, "generalist": "A-hog26-v0.pt"}
         for m in cfg["matchups"].values():
             m["split"] = "train"                                   # the smoke data holds too few ghosts to hold any out
-    cfg["games"] = a.games or cfg["games"]
+    cfg["games"], cfg["seed"] = a.games or cfg["games"], a.seed or cfg["seed"]
     if a.only:
         cfg["matchups"] = {k: cfg["matchups"][k] for k in a.only.split(",")}
     if a.fair:
         cfg["early"] = [False]
-    quick = bool(a.only or a.fair)
+    quick = bool(a.only or a.fair or a.seed)
     for model in a.model:
         report(Path(model) if Path(model).exists() else ckpt / model, cfg, data, ckpt, out, a, quick)
 

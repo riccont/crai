@@ -32,8 +32,8 @@ Whole battles: <a href="docs/assets/battles/battle1.mp4">1</a> · <a href="docs/
 > [!NOTE]
 > **Status, 14 December 2026: `A-hog26-v1200` is the best model so far.** Over 1,000 games per matchup it beats the
 > generalist 69.5% of the time on meta decks without early information (gate: 65% at the bottom of the interval, reached),
-> unseen recorded players 93%, and its own imitation start 76%, behind v300's 82%, so the gate is not passed yet. v1300 has
-> the opposite problem: ahead of v300 everywhere, but its meta interval starts at 64.3%. Both are published in `checkpoints/`. Full
+> unseen recorded players 93%, and its own imitation start 76%, behind v300's 82%, so the gate is not passed yet. It is the
+> one published in `checkpoints/`. Full
 > numbers in [RESULTS.md](RESULTS.md).
 
 **The deck:** Hog Rider · Musketeer (Hero) · Ice Golem · Ice Spirit · Skeletons (Evo) · Cannon (Evo) · Fireball · The Log
@@ -46,7 +46,7 @@ Whole battles: <a href="docs/assets/battles/battle1.mp4">1</a> · <a href="docs/
 | `B-general-v0.pt` | Generalist that plays any deck; the frozen sparring partner | 9,464 validated match sides of meta matches, plus the sets above | trained |
 | `A-hog26-v300.pt` | Hog 2.6 specialist after 300 league updates | the league | evaluated, gate not passed |
 | `A-hog26-v1200.pt` | Hog 2.6 specialist with each card play paid on its own decision, strongest against the generalist | the league | published, evaluated, gate not passed |
-| `A-hog26-v1300.pt` | the same run 100 updates on: weaker on meta decks, ahead of v300 in every matchup | the league | published, evaluated, gate not passed |
+| `A-hog26-v1300.pt` | the same run 100 updates on: weaker on meta decks, ahead of v300 in every matchup | the league | evaluated, gate not passed |
 | `A-hog26-v350.pt`, `v400`, ... | Hog 2.6 specialist, named by its league updates, kept every 50 | the league | kept |
 
 Names are `<family>-<deck>-v<update>.pt`. See the [model guide](checkpoints/README.md).

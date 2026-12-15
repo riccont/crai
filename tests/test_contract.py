@@ -68,7 +68,9 @@ def test_a_model_from_another_card_table_loads_only_when_its_card_ids_are_the_sa
 
     from hog26 import checkpoint, compat
     from hog26.model import Policy
-    src = compat.ROOT / "checkpoints" / "A-hog26-v0.pt"
+    src = next((compat.ROOT / "checkpoints").glob("*.pt"), None)
+    if src is None:
+        pytest.skip("no model here")
     c = torch.load(src, map_location="cpu", weights_only=False)
     for table, ok in ((compat.pins()["same_card_ids"][0], True), ("0000000000000000", False)):
         c["env"]["card_table_fnv1a64"] = table
