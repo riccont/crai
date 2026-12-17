@@ -1,0 +1,16 @@
+# A generalist's evaluation (python -m hog26.evaluate B-general-v100.pt --config configs/eval_general.yaml).
+games: 1000                  # per matchup and condition, half on each side
+seed: 20261217
+workers: 10
+per_group: 6
+generalist: B-general-v0.pt
+matchups:
+  frozen:     {kind: decks, group: meta, file: B-general-v0.pt, in_training: true}       # meta decks on both sides; each pair
+                                                                                        # is played both ways, so the decks
+                                                                                        # cancel out and 50% is level
+  specialist: {kind: specialist, group: meta, file: A-hog26-v1600.pt, in_training: true} # meta decks against Hog 2.6
+early: [true, false]
+gate:
+  matchup: frozen
+  win_rate: 0.50
+  regression: 0.03

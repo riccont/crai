@@ -32,3 +32,12 @@ def test_every_model_and_condition_meets_the_same_battles_from_both_sides():
     assert [(x.seed, x.opponent, x.agent_team) for x in a] == [(x.seed, x.opponent, x.agent_team) for x in b]
     assert all(x.agent.early and not y.agent.early and not x.opponent.early for x, y in zip(a, b))
     assert all(x.opponent == y.opponent and x.agent_team != y.agent_team for x, y in zip(a[::2], a[1::2]))
+
+
+def test_a_generalist_plays_each_pair_of_decks_both_ways_round():
+    out = battles("frozen", {"kind": "decks", "group": "meta"}, 40, False, 7, pool(), [], 0)
+    for i in range(0, 40, 4):
+        a, b, c, d = out[i:i + 4]
+        assert a.agent.cards == b.agent.cards == c.opponent.cards == d.opponent.cards
+        assert a.opponent.cards == b.opponent.cards == c.agent.cards == d.agent.cards
+        assert [x.agent_team for x in (a, b, c, d)] == [0, 1, 0, 1]

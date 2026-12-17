@@ -3,6 +3,7 @@ import random
 
 import numpy as np
 
+from hog26 import opponents
 from hog26.decks import Pool
 from hog26.league import PAST, Matchmaker, gae
 
@@ -65,6 +66,16 @@ def test_the_imitation_model_keeps_its_own_share_and_slot():
     eps = [m(0) for _ in range(4000)]
     assert abs(sum(e.label == "imitation" for e in eps) / 4000 - 0.1) < 0.02
     assert all((e.label == "imitation") == (e.net == PAST + 2) for e in eps)
+
+
+def test_a_generalist_in_training_plays_pool_decks_and_meets_the_specialist():
+    cfg = dict(opponents=dict(general=.5, mirror=.25, specialist=.25), agent="pool", past_slots=2, agent_early_off=.3,
+               opponent_early_off=.5, hard=0.0, hard_keep=5)
+    m, hog = Matchmaker(cfg, pool(), [], random.Random(4)), opponents.hog().cards
+    eps = [m(0) for _ in range(2000)]
+    assert all(e.agent.cards != hog for e in eps)
+    assert all((e.label == "specialist") == (e.net == PAST + 3) == (e.opponent.cards == hog) for e in eps)
+    assert abs(sum(e.label == "specialist" for e in eps) / 2000 - 0.25) < 0.04
 
 
 def test_decks_that_beat_the_agent_come_back():

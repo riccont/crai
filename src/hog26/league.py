@@ -49,9 +49,10 @@ class Matchmaker:
         share = {k: v for k, v in c["opponents"].items()
                  if v > 0 and (k != "past" or self.past) and (k != "ghosts" or self.scripts)}
         kind = r.choices(list(share), list(share.values()))[0]
-        me = replace(opponents.hog(), early=r.random() >= c["agent_early_off"])
+        any_deck = c.get("agent") == "pool"            # the generalist is being trained: both sides play sampled decks
+        me = replace(self.pool.sample(r)[1] if any_deck else opponents.hog(), early=r.random() >= c["agent_early_off"])
         early = r.random() >= c["opponent_early_off"]
-        kw, label, net, foe = {}, kind, SELF, opponents.hog()
+        kw, label, net, foe = {}, kind, SELF, self.pool.sample(r)[1] if any_deck else opponents.hog()
         if kind == "general":
             if self.lost and r.random() < c["hard"]:
                 group, foe = r.choice(self.lost)
@@ -68,6 +69,8 @@ class Matchmaker:
             label, net = f"past/{self.past[k]}", PAST + k
         elif kind == "imitation":
             net = PAST + c["past_slots"]               # its own slot, after the past versions'
+        elif kind == "specialist":
+            foe, net = opponents.hog(), PAST + c["past_slots"] + 1
         elif kind == "ghosts":
             s = r.choice(self.scripts)
             if c.get("ghost_ticks"):                   # the recording plays the opening, then the generalist reacts
@@ -299,7 +302,7 @@ def main() -> None:
         data, ckpt = data / "smoke", data / "smoke" / "checkpoints"
         cfg |= {"workers": 2, "per_group": 1, "rollout": 16, "batch_envs": 2, "save_every": 2, "snap_every": 1,
                 "snap_keep": 2, "past_every": 2, "critic_warmup": 1,
-                "init": cfg["imitation"], "generalist": cfg["imitation"]}   # the smoke data has only the imitation model
+                "init": cfg["imitation"], "generalist": cfg["imitation"], "specialist": cfg["imitation"]}   # the smoke data has only the imitation model
         a.updates = 4
     if a.scratch:
         cfg |= {"anchor": 0.0, "critic_warmup": 0}
@@ -354,6 +357,9 @@ def main() -> None:
     else:
         cfg["opponents"]["imitation"] = 0
 
+    if cfg["opponents"].get("specialist", 0) > 0:
+        players[PAST + cfg["past_slots"] + 1] = Player(checkpoint.load(find(cfg["specialist"]), env, dev)[0].eval(), n_envs, dev)
+
     def load_past() -> None:
         match.past = match.pick_past([n for n in rounds if not own or n != cfg["imitation"]])
         match.loaded += 1
@@ -361,7 +367,7 @@ def main() -> None:
             players[PAST + k] = Player(checkpoint.load(find(r), env, dev)[0].eval(), n_envs, dev)
     load_past()
     meta = {"kind": "league", "config": cfg,
-            "parents": {n: digest(find(n)) for n in {cfg["generalist"], *([] if a.scratch else [cfg["imitation"]]), *rounds}},
+            "parents": {n: digest(find(n)) for n in {cfg["generalist"], *([cfg["specialist"]] if cfg["opponents"].get("specialist", 0) > 0 else []), *([] if a.scratch else [cfg["imitation"]]), *rounds}},
             "trained_against": {"decks": "hog26.decks.Pool", "ghosts": "ghosts/train"}}
 
     with Arena(cfg["workers"], cfg["per_group"], match, cfg["reward"]) as arena, \

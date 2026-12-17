@@ -42,7 +42,15 @@ def battles(name: str, m: dict, n: int, early: bool, seed: int, pool, scripts: l
     me = replace(opponents.hog(), early=early)
     for i in range(n):
         kw, mine = {}, me
-        if m["kind"] == "general":
+        if m["kind"] == "decks":                                    # each pair of decks four times: decks swapped, sides swapped
+            if i % 4 == 0:
+                pair = pool.draw(m["group"], rng), pool.draw(m["group"], rng)
+            mine, foe = pair[::1 if i % 4 < 2 else -1]
+            mine = replace(mine, early=early)
+        elif m["kind"] == "specialist":                             # a sampled deck against the Hog 2.6 deck
+            mine = replace(pool.draw(m["group"], rng), early=early) if i % 2 == 0 else out[-1].agent
+            foe = opponents.hog()
+        elif m["kind"] == "general":
             foe = pool.draw(m["group"], rng) if (i % 2 == 0) else out[-1].opponent        # each deck from both sides
         elif m["kind"] == "ghosts":
             s = scripts[(i // 2) % len(scripts)]
@@ -89,13 +97,13 @@ def run(path: Path, cfg: dict, data: Path, ckpt: Path, greedy: bool) -> tuple[di
     torch.manual_seed(cfg["seed"])
     probe = E.make()
     net, saved = checkpoint.load(path, probe, dev)
-    files = [cfg["generalist"]] + sorted({m["file"] for m in cfg["matchups"].values() if m["kind"] == "model"})
+    files = [cfg["generalist"]] + sorted({m["file"] for m in cfg["matchups"].values() if "file" in m})
     foes = [checkpoint.load(ckpt / f, probe, dev)[0].eval() for f in files]
     pool = opponents.pool(data)
     scripts = {m["split"]: opponents.ghosts(data, m["split"]) for m in cfg["matchups"].values() if m["kind"] == "ghosts"}
     todo = []
     for name, m in cfg["matchups"].items():
-        k = files.index(m["file"]) if m["kind"] == "model" else 0
+        k = files.index(m["file"]) if "file" in m else 0
         for early in cfg["early"]:
             todo += battles(name, m, cfg["games"], early, cfg["seed"], pool, scripts.get(m.get("split"), []), k)
     total = len(todo)
@@ -156,12 +164,15 @@ def main() -> None:
     ap.add_argument("--greedy", action="store_true", help="always the first choice (of card, then of tile), for both players; default: sample")
     ap.add_argument("--only", help="comma-separated matchups (a quick check; the gate needs them all)")
     ap.add_argument("--fair", action="store_true", help="only with the agent's early information off")
+    ap.add_argument("--config", help="another evaluation config, e.g. configs/eval_general.yaml for a generalist")
+    ap.add_argument("--generalist", help="another generalist as the opponent: how much harder it is for this model")
     ap.add_argument("--seed", type=int, help="other battles than the evaluation's: pick a version on these, judge it on those")
     ap.add_argument("--out", help="folder for the reports, default reports/; e.g. one per engine version")
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
     compat.full_speed()
-    cfg = yaml.safe_load(open(compat.ROOT / "configs" / "eval.yaml", encoding="utf-8"))
+    cfg = yaml.safe_load(open(a.config or compat.ROOT / "configs" / "eval.yaml", encoding="utf-8"))
+    cfg["generalist"] = a.generalist or cfg["generalist"]
     data, ckpt, out = compat.ROOT / "data", compat.ROOT / "checkpoints", Path(a.out or compat.ROOT / "reports")
     if a.smoke:
         data, ckpt = data / "smoke", data / "smoke" / "checkpoints"
@@ -174,7 +185,7 @@ def main() -> None:
         cfg["matchups"] = {k: cfg["matchups"][k] for k in a.only.split(",")}
     if a.fair:
         cfg["early"] = [False]
-    quick = bool(a.only or a.fair or a.seed)
+    quick = bool(a.only or a.fair or a.seed or a.generalist)
     for model in a.model:
         report(Path(model) if Path(model).exists() else ckpt / model, cfg, data, ckpt, out, a, quick)
 
