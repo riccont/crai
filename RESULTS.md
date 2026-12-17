@@ -4,6 +4,30 @@ The best model is **A-hog26-v1600**, the first to pass the gate: 65% against the
 the 95% interval, and no matchup behind the baseline, v300. Full report:
 [reports/engine-0.1.71/A-hog26-v1600.md](reports/engine-0.1.71/A-hog26-v1600.md).
 
+## A stronger generalist to train against (17 December 2026)
+
+The generalist the specialist trains against had been frozen since imitation. It now has a league of its own
+(`configs/league_general.yaml`): 700 updates on sampled decks against its frozen start, A-hog26-v1600, earlier versions and
+itself. Quick checks, fair information, 400 games each. Against its start, meta decks are played both ways round, so 50% is
+level:
+
+| The generalist's win rate against | v0 (start) | v550 | v600 | v700 |
+| --- | --- | --- | --- | --- |
+| Its start, both on meta decks | 52.5% | 72.0% | 64.0% | 71.0% |
+| A-hog26-v1600 on Hog 2.6 | 26.8% | 64.5% | 55.0% | 56.8% |
+
+It met both opponents in training, so these rows can overstate its general strength. v550, the best in this check, is far
+harder for the specialist. A-hog26-v1600, fair information (400 games against v550, 1,000 against v0, on other battles):
+
+| A-hog26-v1600 against | Generalist v0 | Generalist v550 | 95% interval |
+| --- | --- | --- | --- |
+| Meta decks | 72.9% | 39.2% | 34.6% to 44.1% |
+| Barbarian King decks | 77.4% | 43.2% | 38.5% to 48.1% |
+| Evo Archer Queen decks | 66.0% | 29.0% | 24.8% to 33.6% |
+
+So v1600's win rates describe play against an imitation model, not against strong play. The gate stays measured against v0,
+to compare with earlier versions. Next, the specialist trains against v550 (`configs/league_sparring.yaml`).
+
 ## A-hog26-v1600, always meeting the imitation model (15 December 2026)
 
 v1200 and v1350 cleared the meta bar but fell behind v300 against the imitation model. The league picks past opponents by how
