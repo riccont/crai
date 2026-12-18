@@ -35,3 +35,7 @@
 ## 2026-12-15
 - RoyaleSim 0.1.71, with the 8 December balance update. v300 played again on it as the gate's baseline.
 - The imitation model has its own 10% of the league's battles. `A-hog26-v1600` passes the gate: the first model to do so.
+
+## 2026-12-18
+- The generalist has its own league (`configs/league_general.yaml`); its v550 beat v1600 in most battles.
+- The specialist trained against it (`configs/league_sparring.yaml`). `A-hog26-v1750` passes the gate and replaces v1600.

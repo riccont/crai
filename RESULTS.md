@@ -1,8 +1,36 @@
 # Results
 
-The best model is **A-hog26-v1600**, the first to pass the gate: 65% against the generalist on meta decks at the bottom of
+The best model is **A-hog26-v1750**. It passes the gate: 65% against the generalist on meta decks at the bottom of
 the 95% interval, and no matchup behind the baseline, v300. Full report:
-[reports/engine-0.1.71/A-hog26-v1600.md](reports/engine-0.1.71/A-hog26-v1600.md).
+[reports/engine-0.1.71/A-hog26-v1750.md](reports/engine-0.1.71/A-hog26-v1750.md).
+
+## A-hog26-v1750, trained against the stronger generalist (18 December 2026)
+
+300 updates from v1600 with 40% of the battles against B-general-v550 (next section) and 25% against the frozen v0
+(`configs/league_sparring.yaml`). Quick checks, fair information, 400 games each, the same battles for every version:
+
+| Against | v1600 | v1650 | v1700 | v1750 | v1800 | v1850 | v1900 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Generalist v550, meta decks | 33.8% | 45.5% | 52.0% | 53.2% | 41.0% | 44.5% | 48.2% |
+| Generalist v0, meta decks | 72.0% | 69.5% | 73.5% | 76.5% | 69.2% | 73.5% | 73.5% |
+| A-hog26-v0 (imitation) | 93.2% | 84.5% | 92.2% | 88.5% | 81.2% | 79.0% | 92.8% |
+
+v1750 was picked on these. It also beats generalist v700, which neither specialist trained against, more often: 63.5%
+(58.7% to 68.1%), against 45.2% (40.4% to 50.1%) for v1600. v700 comes from the same run as v550, so it is not a fully
+independent opponent. Over 1,000 games per matchup:
+
+| Against | Information | v1600 | v1750 | 95% interval of v1750 |
+| --- | --- | --- | --- | --- |
+| Generalist v0, meta decks | fair | 72.9% | 75.9% | 73.2% to 78.4% |
+| Generalist v0, meta decks | early | 74.0% | 80.8% | 78.2% to 83.1% |
+| Generalist v0, Barbarian King decks | fair | 77.4% | 85.5% | 83.2% to 87.5% |
+| Generalist v0, Evo Archer Queen decks | fair | 66.0% | 73.4% | 70.6% to 76.0% |
+| Unseen recorded players | fair | 97.1% | 96.8% | 95.5% to 97.7% |
+| A-hog26-v0 (imitation) | fair | 90.5% | 89.6% | 87.6% to 91.3% |
+| A-hog26-v0 (imitation) | early | 90.3% | 90.6% | 88.6% to 92.3% |
+
+Gate: passed. The gains against December decks are clear; on meta decks with fair information the 3 points are within the
+noise. Versions still move by several points every 50 updates.
 
 ## A stronger generalist to train against (17 December 2026)
 

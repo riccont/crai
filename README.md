@@ -23,16 +23,17 @@
 <p align="center">
   <img src="docs/assets/battles.gif" width="948" alt="Six battles side by side, drawn as simple shapes from the simulator's state">
 </p>
-<p align="center"><sub>A-hog26-v1600 (blue) against the frozen generalist on six meta decks in RoyaleSim, the 21-tick delay for both sides and no early information,<br>
+<p align="center"><sub>A-hog26-v1750 (blue) against the frozen generalist on six meta decks in RoyaleSim, the 21-tick delay for both sides and no early information,<br>
 the same 45 seconds of each battle at 2x speed. The first six battles of a fixed seed, not picked: the model won five. A battle that is over stays on its last frame.
 Whole battles: <a href="docs/assets/battles/battle1.mp4">1</a> · <a href="docs/assets/battles/battle2.mp4">2</a> ·
 <a href="docs/assets/battles/battle3.mp4">3</a> · <a href="docs/assets/battles/battle4.mp4">4</a> ·
 <a href="docs/assets/battles/battle5.mp4">5</a> · <a href="docs/assets/battles/battle6.mp4">6</a></sub></p>
 
 > [!NOTE]
-> **Status, 15 December 2026: `A-hog26-v1600` is the best model, and the first to pass the gate.** Over 1,000 games per
-> matchup without early information it beats the generalist 72.9% of the time on meta decks (95% interval from 70.1%; the
-> gate asks for 65%), unseen recorded players 97.1%, and its own imitation start 90.5%. No matchup fell behind v300. These
+> **Status, 18 December 2026: `A-hog26-v1750` is the best model and passes the gate.** Over 1,000 games per matchup
+> without early information it beats the generalist 75.9% of the time on meta decks (95% interval from 73.2%; the gate asks
+> for 65%), unseen recorded players 96.8%, and its own imitation start 89.6%. No matchup fell behind v300. Against stronger
+> generalists trained in a league of their own it wins 53% to 64% of quick checks, where v1600 won 34% to 45%. These
 > are simulator results against this project's own opponents, not against live players. Full numbers in
 > [RESULTS.md](RESULTS.md).
 
@@ -42,7 +43,7 @@ Whole battles: <a href="docs/assets/battles/battle1.mp4">1</a> · <a href="docs/
 
 | File | Role | Learns from | Status |
 | --- | --- | --- | --- |
-| [`A-hog26-v1600.pt`](checkpoints/A-hog26-v1600.pt) | Hog 2.6 specialist, the best so far | imitation of 10,374 validated match sides, then the league | published, evaluated, gate passed |
+| [`A-hog26-v1750.pt`](checkpoints/A-hog26-v1750.pt) | Hog 2.6 specialist, the best so far | imitation of 10,374 validated match sides, then the league | published, evaluated, gate passed |
 
 Names are `<family>-<deck>-v<update>.pt`. See the [model guide](checkpoints/README.md).
 

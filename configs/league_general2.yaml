@@ -1,0 +1,49 @@
+# The generalist's second league: python -m hog26.league --config configs/league_general2.yaml --name general2 --keep-apart
+# The same training as the specialist's (configs/league.yaml, which explains the settings), but the agent plays the deck
+# pool's decks, so the specialist later meets a sparring partner that has also learned from battles.
+family: B
+deck: general
+seed: 3
+agent: pool                  # the trained side draws a deck from the pool for every battle; so do its opponents
+init: B-general-v550.pt      # the best of the first league
+imitation: B-general-v0.pt   # the anchor
+generalist: B-general-v550.pt  # its start, frozen, as an opponent
+specialist: A-hog26-v1750.pt  # trained against v550
+workers: 8
+per_group: 15                # envs per worker in each of the two groups: 8 x 2 x 15 = 240 battles at once
+rollout: 64                  # decisions per env between updates (16 s of battle)
+save_every: 50               # pick a version with python -m hog26.evaluate ... --config configs/eval_general.yaml
+snap_every: 10               # a copy joins the past opponents...
+snap_keep: 6                 # ...which keep the newest this many, plus the imitation model
+past_every: 50               # the two met are drawn again this often (a battle lasts about 12 updates)
+
+opponents:                   # shares of the battles
+  general: 0.35              # where it started
+  specialist: 0.25
+  past: 0.15
+  mirror: 0.25               # itself
+  ghosts: 0.0
+ghost_ticks: 0
+past_slots: 2                # earlier rounds loaded at once
+agent_early_off: 0.3         # share of battles where the agent plays without early information
+opponent_early_off: 0.5
+
+reward: {win: 1.0, crown: 0.25, tower_hp: 0.25, elixir_trade: 0.0, play_elixir: 0.01, play_tower: 0.25}
+gamma: 0.999
+lambda: 0.95
+lr: 5.0e-5
+epochs: 2
+batch_envs: 20
+clip: 0.15
+entropy: 0.003
+value_coef: 0.5
+grad_clip: 0.5
+target_kl: 0.03              # an update stops early past this
+critic_warmup: 10            # first updates train the value head alone
+anchor: 0.05                 # starting pull towards the imitation policy; it then adapts for the whole run...
+anchor_target: 0.15          # ...to keep the distance (KL) to it near this. Every run lost ground against the generalist
+                             # once it drifted past about 0.18 (RESULTS.md)
+anchor_band: 1.2             # the pull grows 1.5x an update above target x band, shrinks below target / band...
+anchor_floor: 0.01           # ...never under this, so it can catch a drift quickly
+hard: 0.0                    # off: which deck meets which decides many of these battles
+hard_keep: 200               # how many such decks are remembered
