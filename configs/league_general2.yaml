@@ -1,6 +1,7 @@
 # The generalist's second league: python -m hog26.league --config configs/league_general2.yaml --name general2 --keep-apart
 # The same training as the specialist's (configs/league.yaml, which explains the settings), but the agent plays the deck
 # pool's decks, so the specialist later meets a sparring partner that has also learned from battles.
+# Stopped after 200 updates: level with its start throughout.
 family: B
 deck: general
 seed: 3

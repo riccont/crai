@@ -79,7 +79,7 @@ def test_a_generalist_in_training_plays_pool_decks_and_meets_the_specialist():
 
 
 def test_the_trained_generalist_has_its_own_share_and_slot_and_gives_back_lost_decks():
-    cfg = dict(opponents=dict(general=.25, sparring=.75), past_slots=2, agent_early_off=.3, opponent_early_off=.5,
+    cfg = dict(opponents=dict(general=.25, sparring=.75), sparring=["x", "y"], past_slots=2, agent_early_off=.3, opponent_early_off=.5,
                hard=.4, hard_keep=5)
     m, hog = Matchmaker(cfg, pool(), [], random.Random(5)), opponents.hog().cards
     first = [m(0) for _ in range(20)]
@@ -87,8 +87,8 @@ def test_the_trained_generalist_has_its_own_share_and_slot_and_gives_back_lost_d
     m.note([{"label": first[i].label, "outcome": -1, "deck": first[i].tags["deck"], "loaded": 0}])
     eps = [m(0) for _ in range(4000)]
     assert all(e.agent.cards == hog for e in eps)
-    assert all(e.label.startswith("sparring") == (e.net == PAST + 4) for e in eps)
-    assert abs(sum(e.net == PAST + 4 for e in eps) / 4000 - 0.75) < 0.03
+    assert all(e.label.startswith("sparring") == (e.net in (PAST + 4, PAST + 5)) for e in eps)
+    assert all(abs(sum(e.net == PAST + k for e in eps) / 4000 - 0.375) < 0.03 for k in (4, 5))      # shared equally
     hard = [e for e in eps if e.label.startswith("sparring-hard/")]
     assert abs(len(hard) / 4000 - 0.3) < 0.03 and all(e.opponent.cards == first[i].opponent.cards for e in hard)
 

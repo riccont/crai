@@ -31,6 +31,11 @@ from hog26.catalog import model_file_name
 SELF, GENERAL, PAST = 0, 1, 2                    # opponent network slots: itself, the generalist, then earlier versions
 
 
+def several(names) -> list[str]:
+    """A config entry that takes one model or a list of them."""
+    return [names] if isinstance(names, str) else list(names)
+
+
 class Matchmaker:
     """Draws battles by the configured shares. Earlier versions the agent beats least come up most, and a share of the
     generalist's battles replays decks that beat the agent recently (counted apart, as ``hard/``)."""
@@ -53,14 +58,14 @@ class Matchmaker:
         me = replace(self.pool.sample(r)[1] if any_deck else opponents.hog(), early=r.random() >= c["agent_early_off"])
         early = r.random() >= c["opponent_early_off"]
         kw, label, net, foe = {}, kind, SELF, self.pool.sample(r)[1] if any_deck else opponents.hog()
-        if kind in ("general", "sparring"):            # the frozen generalist, or the one trained in its own league
+        if kind in ("general", "sparring"):            # the frozen generalist, or one of those trained in their own league
             if self.lost and r.random() < c["hard"]:
                 group, foe = r.choice(self.lost)
                 label = f"hard/{group}" if kind == "general" else f"sparring-hard/{group}"
             else:
                 group, foe = self.pool.sample(r)
                 label = f"{kind}/{group}"
-            net = GENERAL if kind == "general" else PAST + c["past_slots"] + 2
+            net = GENERAL if kind == "general" else PAST + c["past_slots"] + 2 + r.randrange(len(several(c["sparring"])))
             self.n += 1
             self.out[self.n] = group, foe
             kw["tags"] = {"deck": self.n}
@@ -358,9 +363,9 @@ def main() -> None:
     else:
         cfg["opponents"]["imitation"] = 0
 
-    extra = {k: cfg[k] for k in ("specialist", "sparring") if cfg["opponents"].get(k, 0) > 0}
-    for k, n in extra.items():
-        slot = PAST + cfg["past_slots"] + (1 if k == "specialist" else 2)
+    extra = {PAST + cfg["past_slots"] + at + i: n for k, at in (("specialist", 1), ("sparring", 2))
+             if cfg["opponents"].get(k, 0) > 0 for i, n in enumerate(several(cfg[k]))}
+    for slot, n in extra.items():
         players[slot] = Player(checkpoint.load(find(n), env, dev)[0].eval(), n_envs, dev)
 
     def load_past() -> None:
