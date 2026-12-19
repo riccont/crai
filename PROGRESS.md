@@ -39,3 +39,7 @@
 ## 2026-12-18
 - The generalist has its own league (`configs/league_general.yaml`); its v550 beat v1600 in most battles.
 - The specialist trained against it (`configs/league_sparring.yaml`). `A-hog26-v1750` passes the gate and replaces v1600.
+
+## 2026-12-19
+- More training from v1750 at the same learning rate made it worse; at a third of it, `A-hog26-v2000` came out ahead of
+  v1750 in the matchups tested so far. Its full evaluation is next.

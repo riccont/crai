@@ -4,6 +4,31 @@ The best model is **A-hog26-v1750**. It passes the gate: 65% against the general
 the 95% interval, and no matchup behind the baseline, v300. Full report:
 [reports/engine-0.1.71/A-hog26-v1750.md](reports/engine-0.1.71/A-hog26-v1750.md).
 
+## Slower training from v1750 (19 December 2026)
+
+Generalist v700 is kept out of training. On 1,000 new battles against it (meta decks, fair information), v1750's lead over
+v1600 holds: 60.7% (57.6% to 63.7%) against 45.0% (41.9% to 48.1%).
+
+Training on from v1750 lost that (next section), so the same training was run again with the learning rate cut from 3e-5 to
+1e-5 (`configs/league_sparring3.yaml`, 300 updates). It kept v1750's level. Quick checks against v700, 400 games each, the
+same battles:
+
+| Learning rate | v1750 | v1800 | v1850 | v1900 | v1950 | v2000 | v2050 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 3e-5 | 63.5% | 55.5% | 45.0% | 52.0% | 51.5% | 49.5% | 51.5% |
+| 1e-5 | 63.5% | 56.0% | 61.5% | 56.0% | 59.2% | 63.7% | 63.5% |
+
+v2000, picked on these, then played the battles v1750 had already been tested on, 1,000 per matchup, fair information:
+
+| Against | v1750 | v2000 | 95% interval of v2000 |
+| --- | --- | --- | --- |
+| Generalist v700, meta decks | 60.7% | 64.5% | 61.5% to 67.4% |
+| Generalist v0, meta decks | 75.9% | 83.8% | 81.4% to 86.0% |
+| A-hog26-v0 (imitation) | 89.6% | 94.0% | 92.4% to 95.3% |
+
+The gains against v0 and the imitation model are clear; the one against v700 is within the noise. v2000 still lacks the rest
+of the full evaluation (December decks, unseen recorded players, early information), so v1750 stays published until then.
+
 ## What did not improve on v1750 (19 December 2026)
 
 - **Training on against three trained generalists** (v450, v550 and v750, `configs/league_sparring2.yaml`), about 400 updates
