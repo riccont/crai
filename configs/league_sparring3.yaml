@@ -1,0 +1,54 @@
+# configs/league_sparring2.yaml at a third of the learning rate: does slower training keep what v1750 has?
+#   python -m hog26.league --config configs/league_sparring3.yaml --name sparring3 --keep-apart
+# configs/league.yaml explains the settings. B-general-v700 is left out on purpose, to test against.
+family: A
+deck: hog26
+seed: 3
+init: A-hog26-v1750.pt       # the published model
+imitation: A-hog26-v0.pt     # the anchor
+generalist: B-general-v0.pt  # frozen at imitation
+sparring: [B-general-v450.pt, B-general-v550.pt, B-general-v750.pt]  # v750: 200 updates more, against v1750
+workers: 8
+per_group: 15                # envs per worker in each of the two groups: 8 x 2 x 15 = 240 battles at once
+rollout: 64                  # decisions per env between updates (16 s of battle)
+save_every: 50               # a numbered checkpoint, A-hog26-v<update>.pt; A-hog26-latest.pt after every update.
+                             # Versions can differ a lot: pick one with python -m hog26.evaluate ... --only meta --fair
+snap_every: 10               # a copy joins the past opponents...
+snap_keep: 6                 # ...which keep the newest this many, plus the imitation model
+past_every: 50               # the two met are drawn again this often (a battle lasts about 12 updates)
+
+opponents:                   # shares of the battles
+  sparring: 0.40
+  general: 0.25
+  past: 0.125
+  mirror: 0.125
+  imitation: 0.10
+  ghosts: 0.0
+ghost_ticks: 0               # with ghosts on, a recording plays only this many ticks first (1200 = a minute); 0, all of it
+past_slots: 2                # earlier rounds loaded at once
+agent_early_off: 0.3         # share of battles where the agent plays without early information
+opponent_early_off: 0.5
+
+reward: {win: 1.0, crown: 0.25, tower_hp: 0.25, elixir_trade: 0.0, play_elixir: 0.01, play_tower: 0.25}
+                             # play_*: each card play is paid on the decision that made it, for the elixir it won and lost
+                             # (0.01 an elixir) and its share of the tower damage it helped deal (0.25 a whole tower).
+                             # They replace the whole-board elixir trade and half the tower term, which reached the play
+                             # only through the value estimate. hog26.credit has the rules
+gamma: 0.999
+lambda: 0.95
+lr: 1.0e-5
+epochs: 2
+batch_envs: 20
+clip: 0.15
+entropy: 0.003
+value_coef: 0.5
+grad_clip: 0.5
+target_kl: 0.03              # an update stops early past this
+critic_warmup: 4             # first updates train the value head alone
+anchor: 0.05                 # starting pull towards the imitation policy; it then adapts for the whole run...
+anchor_target: 0.15          # ...to keep the distance (KL) to it near this. Every run lost ground against the generalist
+                             # once it drifted past about 0.18 (RESULTS.md)
+anchor_band: 1.2             # the pull grows 1.5x an update above target x band, shrinks below target / band...
+anchor_floor: 0.01           # ...never under this, so it can catch a drift quickly
+hard: 0.4                    # share of the generalist's battles replaying a deck that beat the agent recently
+hard_keep: 200               # how many such decks are remembered

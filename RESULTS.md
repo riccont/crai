@@ -4,6 +4,20 @@ The best model is **A-hog26-v1750**. It passes the gate: 65% against the general
 the 95% interval, and no matchup behind the baseline, v300. Full report:
 [reports/engine-0.1.71/A-hog26-v1750.md](reports/engine-0.1.71/A-hog26-v1750.md).
 
+## What did not improve on v1750 (19 December 2026)
+
+- **Training on against three trained generalists** (v450, v550 and v750, `configs/league_sparring2.yaml`), about 400 updates
+  from v1750. Every version did worse than v1750 against generalist v700, which is kept out of training. Quick checks, meta
+  decks, fair information, 400 games each, the same battles:
+
+  | v1750 | v1800 | v1850 | v1900 | v1950 | v2000 | v2050 | v2100 |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 63.5% | 55.5% | 45.0% | 52.0% | 51.5% | 49.5% | 51.5% | 55.5% |
+
+- **Averaging the weights** of saved versions. The same check: 59.5% for v1700 to v1800 of the run that made v1750, 53.8% for
+  all six of that run, 54.5% for those and the seven above.
+- **A second league for the generalist** (`configs/league_general2.yaml`): level with its start over 200 updates, then stopped.
+
 ## A-hog26-v1750, trained against the stronger generalist (18 December 2026)
 
 300 updates from v1600 with 40% of the battles against B-general-v550 (next section) and 25% against the frozen v0
