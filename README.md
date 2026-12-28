@@ -13,36 +13,45 @@
 </p>
 
 > [!NOTE]
-> **Status, 27 December 2026: just begun, and paused.** The starting model plays, the trainer has only been tried for a few rounds, and there is
-> no result to show yet.
+> **Status, 28 December 2026: about to begin.** The trainer is built and tested, the long run has not started, and there is no result of ours
+> to show yet.
 
 **The deck:** Hog Rider · Musketeer (Hero) · Ice Golem · Ice Spirit · Skeletons (Evo) · Cannon (Evo) · Fireball · The Log
 
 ## Where it starts from
 
-This model does not start from zero. It starts from **[GolemSmash](https://huggingface.co/willyy5/GolemSmash)** by willyy5 (MIT licence), a model
-that already plays every deck, and goes on training it with Hog 2.6 only. What is added here is the specialisation: the network
-rebuilt in PyTorch so that it can learn again, the trainer, the opponents and the tests.
+This model does not start from zero. It starts from **[Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1)** by Mr-Badass2 (AGPL-3.0),
+a model that already plays every deck and remembers the last minute of the battle, and goes on training it with Hog 2.6 only. What is
+added here is the specialisation: the trainer, a critic, the opponents and the tests.
+
+With Hog 2.6 at level 16, 256 battles against each opponent with the ladder's decks:
+
+| Starting model | against GolemSmash v3 | against Ss-babaaini |
+| --- | --- | --- |
+| **Mastermind v1** | **52.5%** ± 6 | **39.1%** ± 6 |
+| GolemSmash v3 | 44.5% ± 6 | 17.8% ± 5 |
+| GolemSmash v2 | 21.5% ± 5 | 7.4% ± 3 |
 
 ```mermaid
 flowchart LR
-    G[GolemSmash, any deck] --> P[The same network in PyTorch]
-    P --> T[Battles with Hog 2.6]
+    M[Mastermind, any deck] --> T[Battles with Hog 2.6]
     O[Strong models, 20 ladder decks] --> T
     T -->|PPO| T
     T --> E[Tests on battles never trained on]
 ```
 
-- **Battles.** Always Hog 2.6 on one side, at level 16. On the other, strong models with the twenty decks of the ladder: half of the time as often
-  as the ladder meets them, half all alike.
-- **Learning.** PPO in small steps, with a light pull towards the starting model.
+- **Battles.** Always Hog 2.6 on one side, at level 16. On the other Mastermind itself, Ss-babaaini and GolemSmash v3, with the twenty decks of
+  the ladder: half of the time as often as the ladder meets them, half all alike.
+- **Learning.** PPO in small steps. A lesson takes whole stretches of battles, with Mastermind's memory as it was in play.
+- **The critic.** Mastermind's file has none, so a new one learns first, alone, to tell who is winning with this deck.
 - **Only what a player can see.** The other side's elixir and hand are not in the input.
-- **The way it is judged.** The local kit of [TowerBench](https://ofthevalley.cc/towerbench/), a public ranking on the same simulator.
+- **The way it is judged.** The local kit of [TowerBench](https://ofthevalley.cc/towerbench/), a public ranking on the same simulator, at level 11.
 
 ## Quick start
 
 You need Python 3.12, a CUDA GPU, Java 21, and [crforge](https://github.com/voonhous/crforge) built with its card tables, as its own guide says.
-Neither the card tables, which come from the game, nor any model file is in this repository.
+Mastermind goes in a folder of its own, as it is downloaded. Neither the card tables, which come from the game, nor any model file is in this
+repository.
 
 ```powershell
 python -m venv .venv
@@ -59,9 +68,10 @@ Training goes on from where it was when it is started again. A file named `stop`
 
 | Path | What it is |
 | --- | --- |
-| `src/hog26/network.py` | GolemSmash's network in PyTorch, and the engine that plays with it |
-| `src/hog26/game.py`, `models.py` | The battles, the choice of a move, the models of the family |
+| `src/hog26/mastermind.py` | Mastermind played in large batches, its memory, the critic, and the pass that learns |
 | `src/hog26/train.py` | The training |
+| `src/hog26/game.py`, `models.py` | The battles and the players |
+| `src/hog26/network.py` | The GolemSmash family in PyTorch, as opponents |
 | `src/hog26/evaluate.py`, `bot.py` | Tests against strong models, and the TowerBench adapter |
 | `data/` | The deck, and the ladder's twenty decks with how often they are met (from TowerBench) |
 
@@ -72,7 +82,8 @@ Training goes on from where it was when it is started again. A file named `stop`
 
 ## Licence and thanks
 
-The code is [Apache 2.0](LICENSE). The starting model is GolemSmash, © willyy5, MIT; the simulator is crforge, Apache 2.0; the decks and the
+The code is [Apache 2.0](LICENSE). The starting model is Mastermind v1, © Mr-Badass2, AGPL-3.0, and
+`src/hog26/mastermind.py` follows its code; GolemSmash, an opponent, is © willyy5, MIT; the simulator is crforge, Apache 2.0; the decks and the
 evaluation kit are TowerBench's, MIT. [NOTICE](NOTICE) has the details.
 
 For research only: it never plays the real game. This content is not affiliated with, endorsed, sponsored, or specifically approved by Supercell.

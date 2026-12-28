@@ -28,9 +28,9 @@ def pool(path=ROOT / "data/decks.json") -> tuple[list[dict], np.ndarray]:
     return d, w / w.sum()
 
 
-def simulator(count: int, threads: int = 6) -> VectorBattle:
+def simulator(count: int, threads: int = 6, level: int = 16) -> VectorBattle:
     return VectorBattle(count, threads, install=PATHS["crforge"] / "env/build/install/env", tables=PATHS["tables"],
-                        config=LadderConfig(level=16, tower_level=16))
+                        config=LadderConfig(level=level, tower_level=level))
 
 
 def start(v: VectorBattle, decks0: list[dict], decks1: list[dict], seeds) -> None:
@@ -89,6 +89,24 @@ class Player:
                 out[i] = sample(torch.from_numpy(o[i, :4]).cuda(), first, tile, torch.from_numpy(m[i]).cuda(), self.t, self.sharp)[0].cpu().numpy()
         return out
 
+    def sit(self, v, envs, sides, decks, level: int = 16):
+        return Seated(self, v, envs, sides)
+
+
+class Seated:
+    """A player without memory on one side of some battles."""
+
+    def __init__(self, player: Player, v: VectorBattle, envs, sides):
+        self.player, self.v, self.envs, self.sides = player, v, envs, sides
+
+    def act(self, new: np.ndarray) -> np.ndarray:
+        o = self.v.observations[self.envs, self.sides]
+        m = open_masks(o, self.v.masks[self.envs, self.sides])
+        out, i = np.zeros(len(o), np.int32), np.flatnonzero(m[:, 1:].any(1))
+        if len(i):
+            out[i] = self.player.act(o[i], m[i])
+        return out
+
 
 def by_deck(table: np.ndarray):
     """GolemSmash v3's rule: its first network once enough cards of a deck of its list are seen, the second otherwise."""
@@ -105,28 +123,26 @@ def interval(wins: float, games: int) -> tuple[float, float]:
     return 100 * wins / max(games, 1), 196 * math.sqrt(p * (1 - p) / (games + 2))
 
 
-def matches(a: Player, b: Player, decks_a: list[dict], decks_b: list[dict], seed: int = 1, threads: int = 6, max_steps: int = 1300) -> np.ndarray:
+def matches(a, b, decks_a: list[dict], decks_b: list[dict], seed: int = 1, threads: int = 6, level: int = 16, max_steps: int = 1300) -> np.ndarray:
     """One battle for each pair of decks, the sides in turn: a's result, 1, .5 or 0 (NaN for a battle the simulator could not finish)."""
     n = len(decks_a)
-    v, side = simulator(n, threads), np.arange(n) % 2
-    start(v, [decks_a[i] if side[i] == 0 else decks_b[i] for i in range(n)], [decks_b[i] if side[i] == 0 else decks_a[i] for i in range(n)], seed * 100003 + np.arange(n))
-    out, e, info = np.full(n, np.nan), np.arange(n), v.schema.info
-    on = np.ones(n, bool)
+    v, side, e = simulator(n, threads, level), np.arange(n) % 2, np.arange(n)
+    start(v, [decks_a[i] if side[i] == 0 else decks_b[i] for i in e], [decks_b[i] if side[i] == 0 else decks_a[i] for i in e], seed * 100003 + e)
+    pa, pb = a.sit(v, e, side, decks_a, level), b.sit(v, e, 1 - side, decks_b, level)
+    out, info, on, new, over = np.full(n, np.nan), v.schema.info, np.ones(n, bool), np.ones(n, bool), np.zeros(n, bool)
     for _ in range(max_steps):
-        v.actions[:] = 0
-        for p, s in ((a, side), (b, 1 - side)):
-            i = e[on]
-            o = v.observations[i, s[i]]
-            m = open_masks(o, v.masks[i, s[i]])
-            w = m[:, 1:].any(1)
-            if w.any():
-                v.actions[i[w], s[i[w]]] = p.act(o[w], m[w])
+        v.actions[e, side], v.actions[e, 1 - side] = pa.act(new), pb.act(new)
         v.step()
-        for i in e[on & (v.dones != 0)]:
-            won, bad = v.infos[i][info["winner"]], v.infos[i][info["fault"]]
-            out[i] = np.nan if bad or won < 0 else .5 if won == 2 else float(won == side[i])
-        on &= v.dones == 0
+        new, over = over, v.dones != 0             # a battle that is over takes a step to begin again
+        for i in e[on & over]:
+            out[i] = result(v, info, i, side[i])
+        on &= ~over
         if not on.any():
             break
     v.close()
     return out
+
+
+def result(v: VectorBattle, info: dict, e: int, side: int) -> float:
+    won, bad = v.infos[e][info["winner"]], v.infos[e][info["fault"]]
+    return np.nan if bad or won < 0 else .5 if won == 2 else float(won == side)

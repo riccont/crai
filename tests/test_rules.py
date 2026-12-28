@@ -1,43 +1,22 @@
-"""The arithmetic of the training, without the simulator's battles or the models."""
+"""The arithmetic of the training, without battles; it needs the paths but no GPU."""
 import numpy as np
 import torch
 
-from hog26.game import ABILITY, HOG, TILES, log_probs, open_masks, pool, sample
-from hog26.train import advantages, chosen, distance
+from hog26.game import ABILITY, HOG, open_masks, pool
+from hog26.mastermind import cold, draw
+from hog26.train import advantages, parcels, width
 
 
-def some(n=64, seed=0):
-    g = torch.Generator().manual_seed(seed)
-    m = torch.rand(n, ABILITY + 2, generator=g) < .2
-    m[:, 0] = True
-    m[:, 1 + TILES:1 + 2 * TILES] = False                     # a card that cannot be paid
-    first = torch.log_softmax(torch.randn(n, 7, generator=g), 1)
-    o = torch.zeros(n, 4, dtype=torch.int32)
-    o[:, 2] = torch.randint(0, 100000, (n,), generator=g)
-    return o, first, torch.log_softmax(torch.randn(n, 4, TILES, generator=g), 2), m
-
-
-def test_every_choice_adds_up_to_one():
-    o, first, tile, m = some()
-    wait, act, pick, tl = log_probs(o, first, tile, m, .5)
-    whole = wait.exp() + act.exp() * ((pick[:, :4].exp() * (tl.exp() * m[:, 1:ABILITY].view(-1, 4, TILES)).sum(2)).sum(1) + (pick[:, 4:].exp() * m[:, ABILITY:]).sum(1))
-    assert torch.allclose(whole, torch.ones(len(o)), atol=1e-4)
-
-
-def test_a_sample_is_legal_and_its_probability_is_the_one_learned_from():
-    o, first, tile, m = some()
-    for _ in range(20):
-        a, lp = sample(o, first, tile, m, .5)
-        assert m[torch.arange(len(a)), a].all()
-        assert torch.allclose(lp, chosen(o, first, tile, m, a, .5)[0], atol=1e-5)
-
-
-def test_no_distance_from_itself_and_some_from_another():
-    o, first, tile, m = some()
-    a, _ = sample(o, first, tile, m, .5)
-    p, q = chosen(o, first, tile, m, a, .5)[1], chosen(o, first.roll(1, 0), tile.roll(1, 0), m, a, .5)[1]
-    assert distance(p, p, a > 0).abs().max() < 1e-5
-    assert distance(p, q, a > 0).mean() > .01
+def test_a_choice_is_always_allowed_and_among_the_likeliest():
+    g = torch.Generator().manual_seed(0)
+    x, m = torch.randn(400, 576, generator=g), torch.rand(400, 576, generator=g) < .3
+    lp = cold(x, m, .5)
+    assert torch.allclose(lp.exp().sum(1), torch.ones(400), atol=1e-4)
+    for top in (1., .9, .3):
+        i = draw(lp, top)
+        assert m[torch.arange(400), i].all()
+        likelier = torch.where(lp > lp.gather(1, i[:, None]), lp.exp(), 0.).sum(1)
+        assert (likelier < top + 1e-4).all()
 
 
 def test_an_ability_on_its_way_cannot_be_asked_again():
@@ -46,16 +25,31 @@ def test_an_ability_on_its_way_cannot_be_asked_again():
     assert open_masks(o, m)[:, ABILITY].tolist() == [True, False]
 
 
-def test_the_result_belongs_to_the_choices_of_its_battle():
-    """Two battles: the first ends with a win at step 3 and another begins; the second is still open at the end."""
-    paid, ended = np.zeros((6, 2), np.float32), np.zeros((6, 2), bool)
-    paid[3, 0], ended[3, 0] = 1, True
-    d = dict(a=np.zeros(5, int), env=np.array([0, 1, 0, 0, 1]), step=np.array([0, 0, 2, 5, 4]), value=np.array([.2, .1, .4, .3, .5], np.float32), paid=paid, ended=ended)
-    adv, target, known = advantages(d, 1., 1.)
-    assert known.tolist() == [True, True, True, False, False]
-    assert np.allclose(target[[0, 2]], 1) and np.isclose(target[1], .5)
-    adv, target, _ = advantages(d, .9, 0.)
-    assert np.isclose(target[0], .9 ** 2 * .4) and np.isclose(target[1], .9 ** 4 * .5)
+def test_the_result_belongs_to_the_moments_of_its_battle():
+    """Two battles: the first ends with a win at moment 3, takes moment 4 to begin again, and is open at the end like the second."""
+    value = np.array([[.1, .2, .3, .4, 9, .6, .7], [.1] * 7], np.float32)
+    paid, ended, over = np.zeros((2, 7), np.float32), np.zeros((2, 7), bool), np.zeros((2, 7), bool)
+    paid[0, 3], ended[0, 3], over[0, 4] = 1, True, True
+    adv, target, known = advantages(value, paid, ended, over, 1., 1.)
+    assert known[0].tolist() == [True, True, True, True, False, True, False] and known[1].tolist() == [True] * 6 + [False]
+    assert np.allclose(target[0, :4], 1) and np.isclose(target[0, 5], .7) and np.allclose(target[1, :6], .1)
+    adv, target, _ = advantages(value, paid, ended, over, .9, 0.)
+    assert np.isclose(target[0, 2], .9 * .4) and np.isclose(target[0, 3], 1)
+
+
+def test_no_unit_is_cut_off_behind_an_empty_place():
+    role = np.zeros((2, 64), np.uint8)
+    role[0, :5], role[1, 40] = 1, 5
+    assert width(role) == 48
+
+
+def test_every_row_is_in_one_parcel_and_none_is_too_big():
+    rng = np.random.default_rng(0)
+    counts, plays, crowded, rows = rng.integers(1, 60, 200), rng.integers(0, 20, 200), rng.random(200) < .3, rng.permutation(200)[:150]
+    parts = list(parcels(rows, counts, plays, crowded, 192))
+    assert sorted(sum(parts, [])) == sorted(rows)
+    for p in parts:
+        assert len(set(crowded[p])) == 1 and (len(p) == 1 or counts[p].sum() <= (64 if crowded[p[0]] else 192) and plays[p].sum() <= (32 if crowded[p[0]] else 64))
 
 
 def test_the_deck_is_the_one_of_the_ranking():

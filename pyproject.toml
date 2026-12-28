@@ -1,6 +1,6 @@
 [project]
 name = "hog26-specialist"
-version = "0.2.0"
+version = "0.3.0"
 description = "A Hog 2.6 Cycle model for Clash Royale, trained 100% offline in the crforge simulator (research only)"
 license = "Apache-2.0"
 requires-python = ">=3.12,<3.13"

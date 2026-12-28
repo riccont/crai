@@ -1,4 +1,4 @@
-"""The models of the family: the one to start from and those to play against, all on one engine."""
+"""The players: Mastermind, which we start from, our versions of it, and the GolemSmash family, to play against."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,6 +8,7 @@ import onnx
 import torch
 from onnx import numpy_helper
 
+from . import mastermind
 from .game import Player, by_deck
 from .network import Engine, load, weights_of
 from .paths import PATHS
@@ -29,8 +30,15 @@ def family() -> tuple[Engine, dict[str, Player]]:
     return engine, {p.name: p for p in players}
 
 
-def saved(engine: Engine, file: str | Path, name: str = "", temperature: float = .25) -> Player:
-    """A version of ours: a whole save of the run or only its weights."""
-    w = torch.load(file, map_location="cuda", weights_only=True)
-    w = {k.removeprefix("weights."): x.float() for k, x in w.get("net", w).items()}
-    return Player(engine, w, name or Path(file).stem, temperature)
+class Mastermind:
+    """Mastermind, or a version of ours, ready to sit at any battles."""
+
+    def __init__(self, net=None, name: str = "Mastermind", how: dict = mastermind.PLAY):
+        self.net, self.name, self.how = net or mastermind.load(), name, how
+
+    def sit(self, v, envs, sides, decks, level: int = 16) -> mastermind.Seats:
+        return mastermind.Seats(self.net, v, envs, sides, decks, level, self.how)
+
+
+def saved(file: str | Path) -> Mastermind:
+    return Mastermind(mastermind.load(file), Path(file).stem)
