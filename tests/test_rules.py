@@ -3,8 +3,8 @@ import numpy as np
 import torch
 
 from hog26.game import ABILITY, HOG, open_masks, pool
-from hog26.mastermind import cold, draw
-from hog26.train import advantages, parcels, width
+from hog26.mastermind import cold, cost, draw, widths
+from hog26.train import advantages, parcels
 
 
 def test_a_choice_is_always_allowed_and_among_the_likeliest():
@@ -40,16 +40,16 @@ def test_the_result_belongs_to_the_moments_of_its_battle():
 def test_no_unit_is_cut_off_behind_an_empty_place():
     role = np.zeros((2, 64), np.uint8)
     role[0, :5], role[1, 40] = 1, 5
-    assert width(role) == 48
+    assert widths(role).tolist() == [40, 64]
 
 
 def test_every_row_is_in_one_parcel_and_none_is_too_big():
     rng = np.random.default_rng(0)
-    counts, plays, crowded, rows = rng.integers(1, 60, 200), rng.integers(0, 20, 200), rng.random(200) < .3, rng.permutation(200)[:150]
-    parts = list(parcels(rows, counts, plays, crowded, 192))
-    assert sorted(sum(parts, [])) == sorted(rows)
-    for p in parts:
-        assert len(set(crowded[p])) == 1 and (len(p) == 1 or counts[p].sum() <= (64 if crowded[p[0]] else 192) and plays[p].sum() <= (32 if crowded[p[0]] else 64))
+    counts, plays, rows = rng.integers(0, (50, 8, 2), (200, 3)), rng.integers(0, 20, 200), rng.permutation(200)[:150]
+    parts = list(parcels(rows, counts, plays, 256))
+    assert sum(parts, []) == list(rows)
+    assert all(len(p) == 1 or cost(counts[p].sum(0)) <= 256 and plays[p].sum() <= 64 for p in parts)
+    assert cost((64, 0, 0)) == 64 and cost((1, 0, 0)) == 64 and cost((0, 1, 0)) == 16 * 1.6 ** 2 and cost((257, 0, 0)) == 320
 
 
 def test_the_deck_is_the_one_of_the_ranking():

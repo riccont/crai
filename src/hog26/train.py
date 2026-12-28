@@ -12,7 +12,7 @@ import numpy as np
 import torch
 
 from .game import HOG, pool, result, simulator, start
-from .mastermind import ABILITY, TILES, WIDTHS, Critic, Seats, cold, compiled, in_line, lesson_part, load, rope, save, tile_part
+from .mastermind import ABILITY, TILES, WIDTHS, Critic, Seats, cold, compiled, cost, in_line, lesson_part, load, rope, save, tile_part, up, widths
 from .models import Mastermind, family
 
 WIDE = ("role", "identity", "buff_ids", "nums")        # the inputs with a place for each unit
@@ -47,17 +47,23 @@ class Diary:
 
 def decide(b: Battles, d: Diary, t: int, waits: float, rng) -> None:
     b.number += b.new
-    a, k = b.learner.act(b.new, keep=True)
+    asked = b.learner.ask(b.new)                       # the GPU works on it while the rivals' questions are prepared
+    theirs = [r.ask(b.new[i]) if isinstance(r, Seats) else None for i, r in b.others]
+    for (i, r), q in zip(b.others, theirs):
+        if q is None:
+            b.v.actions[i, 1 - b.side[i]] = np.where(b.over[i], 0, r.act(b.new[i]))
+    a, k = b.learner.answer(asked, keep=True)
     a[b.over] = 0
     b.v.actions[b.e, b.side] = a
-    for i, r in b.others:
-        b.v.actions[i, 1 - b.side[i]] = np.where(b.over[i], 0, r.act(b.new[i]))
-    for name, x in (("token", k["token"].cpu()), ("scene", k["scene"].cpu()), ("value", k["value"]), ("time", k["time"]), ("battle", b.number.copy()), ("over", b.over)):
+    for (i, r), q in zip(b.others, theirs):
+        if q is not None:
+            b.v.actions[i, 1 - b.side[i]] = np.where(b.over[i], 0, r.answer(q))
+    for name, x in (("token", k["token"]), ("scene", k["scene"]), ("value", k["value"]), ("time", k["time"]), ("battle", b.number.copy()), ("over", b.over)):
         d.moments[name].append(x)
     i = np.flatnonzero(k["can"] & ~b.over & ((k["card"] >= 0) | (rng.random(len(a)) < waits)))
     c = k["card"][i]
     free = k["m"][i, 1:ABILITY].reshape(-1, 4, TILES)[np.arange(len(i)), c.clip(0, 3)] != 0
-    for name, x in (("x", {n: y[i] for n, y in k["x"].items()}), ("free", free), ("card", c), ("tile", k["tile"][i]), ("logp", k["logp"][torch.from_numpy(i).cuda()]), ("row", i), ("step", np.full(len(i), t))):
+    for name, x in (("x", {n: y[i] for n, y in k["x"].items()}), ("free", free), ("card", c), ("tile", k["tile"][i]), ("logp", k["logp"][up(i)]), ("row", i), ("step", np.full(len(i), t))):
         d.lessons[name].append(x)
 
 
@@ -83,7 +89,7 @@ def play(groups: list[Battles], steps: int, waits: float, rng) -> tuple[dict, di
                     decide(b, d, t, waits, rng)
                     moving[g] = hand.submit(b.v.step)
     at = np.cumsum([0] + [len(b.e) for b in groups])
-    rows = {k: torch.cat([torch.stack([x.cpu() for x in d.moments[k]], 1) for d in diaries]) for k in ("token", "scene", "value")}
+    rows = {k: torch.cat([torch.stack(d.moments[k], 1).cpu() for d in diaries]) for k in ("token", "scene", "value")}
     rows |= {k: np.concatenate([np.stack(d.moments[k], 1) for d in diaries]) for k in ("time", "battle", "over")}
     rows |= {k: np.concatenate([getattr(d, k).T for d in diaries]) for k in ("paid", "ended")}
     rows["memory"] = [tuple(torch.cat([y.cpu() for y in x]) for x in zip(*ring)) for ring in zip(*[in_line(d.memory, torch.from_numpy(d.first)) for d in diaries])]
@@ -118,28 +124,21 @@ def said(net, out: dict, x: dict, card, tile, free, t: float):
         lp = lp.index_add(0, i, cold(out["card"][i], x["legal_cand"][i], t).gather(1, card[i, None])[:, 0])
     i = ((card >= 0) & (card < 4)).nonzero()[:, 0]
     if len(i):
-        lp = lp.index_add(0, i, cold(tile_part(net, out, i, card[i]), free[i], t).gather(1, tile[i, None])[:, 0])
+        lp = lp.index_add(0, i, cold(tile_part(net, out, i, card[i], int(x["wide"][i.cpu().numpy()].max())), free[i], t).gather(1, tile[i, None])[:, 0])
     return lp
 
 
-def parcels(rows, counts, plays, crowded, most: int, places: int = 64):
-    """The rows a few at a time, so that no parcel is more than the GPU can take: so many positions and cards to place, and far
-    fewer where there are many units. The crowded rows go together."""
-    for kind in (False, True):
-        part, size, cards, room = [], 0, 0, 3 if kind else 1
-        for r in (r for r in rows if crowded[r] == kind):
-            if part and (size + counts[r] > most // room or cards + plays[r] > places // min(room, 2)):
-                yield part
-                part, size, cards = [], 0, 0
-            part.append(r)
-            size, cards = size + counts[r], cards + plays[r]
-        if part:
+def parcels(rows, counts, plays, most: float, places: int = 64):
+    """The rows a few at a time, so that no parcel is more than the GPU can take. ``counts``: the positions of each row by width."""
+    part, size, cards = [], 0, 0
+    for r in rows:
+        if part and (cost(size + counts[r]) > most or cards + plays[r] > places):
             yield part
-
-
-def width(role: np.ndarray) -> int:
-    """How far the inputs go, in steps of 16: up to the last place in use, for there are empty ones before it."""
-    return -(-int(np.flatnonzero(role.any(0))[-1] + 1) // 16) * 16
+            part, size, cards = [], 0, 0
+        part.append(r)
+        size, cards = size + counts[r], cards + plays[r]
+    if part:
+        yield part
 
 
 def learn(net, critic, opt, rows: dict, d: dict, args, rng, only_critic: bool) -> dict:
@@ -156,43 +155,46 @@ def learn(net, critic, opt, rows: dict, d: dict, args, rng, only_critic: bool) -
     for i in at:
         of[r[i]].append(i)
     plays = np.bincount(r[at], weights=(d["card"][at] >= 0) & (d["card"][at] < 4), minlength=len(value)).astype(int)
-    crowded = np.zeros(len(value), bool)
-    crowded[r[at][d["x"]["role"][at, WIDTHS[0]:].any(1)]] = True
+    wide = widths(d["x"]["role"])
+    room = np.stack([np.bincount(r[at][wide[at] == w], minlength=len(value)) for w in WIDTHS], 1)
     A, G, W, card, tile, logp, cos, sin = *(cuda(x) for x in (A, G, W, d["card"], d["tile"])), d["logp"], *rope()
     time_, battle, stats, steps, stop = cuda(rows["time"]), cuda(rows["battle"]), [], 0, False
-    lost = 0
+    again = lost = 0
     actor = [p for p in net.parameters()]
     for epoch in range(args.epochs):
         order = rng.permutation(np.flatnonzero(counts))
         for j in range(0, max(1, len(order) - args.rows // 2), args.rows):
-            some, sums = order[j:j + args.rows], []
+            some, sums, most = order[j:j + args.rows], None, args.chunk
             whole = sum(W[i].sum() for i in [cuda(np.concatenate([of[q] for q in some]))])
-            try:
-                for part in parcels(some, counts, plays, crowded, args.chunk):
-                    i = np.concatenate([of[q] for q in part])
-                    place, q, ti = {q: k for k, q in enumerate(part)}, cuda(part), cuda(i)
-                    wide = width(d["x"]["role"][i])
-                    x = {k: cuda(y[i][:, :wide] if k in WIDE else y[i]) for k, y in d["x"].items()}
-                    lines = torch.from_numpy(np.array(part))
-                    memory = [(k[lines].cuda(), v[lines].cuda()) for k, v in rows["memory"]]
-                    with torch.autocast("cuda", torch.bfloat16):
-                        with torch.set_grad_enabled(not only_critic):
-                            out = lesson_part(net, critic, x, cuda([place[k] for k in r[i]]), cuda(s[i]), rows["token"][lines].cuda(), rows["scene"][lines].cuda(), time_[q], battle[q], memory, cos, sin)
-                            lp = said(net, out, x, card[ti], tile[ti], cuda(d["free"][i]), args.temperature)
-                        worthy = out["value"] if not only_critic else critic(out["d"], out["h_long"], out["board"], out["key_mask"])
-                    ratio, w = (lp - logp[ti]).clamp(-10, 10), W[ti] / whole
-                    e = ratio.exp()
-                    gain = (torch.min(e * A[ti], e.clamp(1 - args.clip, 1 + args.clip) * A[ti]) * w).sum()
-                    worth = ((worthy - G[ti]) ** 2 * w).sum()
-                    (worth if only_critic else worth - gain).backward()
-                    sums.append(torch.stack([gain.detach(), worth.detach(), ((e - 1 - ratio) * w).sum().detach(), (((e - 1).abs() > args.clip) * w).sum().detach()]))
-            except torch.OutOfMemoryError:                     # rare: this step is left out, and the training goes on
-                sums = None
+            while sums is None and most > args.chunk / 9:
+                try:
+                    sums = []
+                    for part in parcels(some, room, plays, most):
+                        i = np.concatenate([of[q] for q in part])
+                        place, q, ti = {q: k for k, q in enumerate(part)}, cuda(part), cuda(i)
+                        x = {k: cuda(y[i][:, :wide[i].max()] if k in WIDE else y[i]) for k, y in d["x"].items()} | {"wide": wide[i]}
+                        lines = torch.from_numpy(np.array(part))
+                        memory = [(k[lines].cuda(), v[lines].cuda()) for k, v in rows["memory"]]
+                        with torch.autocast("cuda", torch.bfloat16):
+                            with torch.set_grad_enabled(not only_critic):
+                                out = lesson_part(net, critic, x, cuda([place[k] for k in r[i]]), cuda(s[i]), rows["token"][lines].cuda(), rows["scene"][lines].cuda(), time_[q], battle[q], memory, cos, sin)
+                                lp = said(net, out, x, card[ti], tile[ti], cuda(d["free"][i]), args.temperature)
+                            worthy = out["value"] if not only_critic else critic(out["d"], out["h_long"], out["board"], out["key_mask"])
+                        ratio, w = (lp - logp[ti]).clamp(-10, 10), W[ti] / whole
+                        e = ratio.exp()
+                        gain = (torch.min(e * A[ti], e.clamp(1 - args.clip, 1 + args.clip) * A[ti]) * w).sum()
+                        worth = ((worthy - G[ti]) ** 2 * w).sum()
+                        (worth if only_critic else worth - gain).backward()
+                        sums.append(torch.stack([gain.detach(), worth.detach(), ((e - 1 - ratio) * w).sum().detach(), (((e - 1).abs() > args.clip) * w).sum().detach()]))
+                except torch.OutOfMemoryError:                 # rare: the whole step again, in smaller parcels
+                    sums = None
+                if sums is None:
+                    again, most = again + 1, most / 2
+                    out = lp = worthy = ratio = e = w = gain = worth = x = memory = None
+                    opt.zero_grad(set_to_none=True)
+                    torch.cuda.empty_cache()
             if sums is None:
-                opt.zero_grad(set_to_none=True)
-                lost += 1
-                out = lp = worthy = ratio = e = gain = worth = x = memory = None
-                torch.cuda.empty_cache()
+                lost += 1                                      # a training of days does not end for one step
                 continue
             g = torch.nn.utils.clip_grad_norm_(actor, args.grad) if not only_critic else torch.zeros((), device="cuda")
             torch.nn.utils.clip_grad_norm_(critic.parameters(), 1.)
@@ -212,15 +214,15 @@ def learn(net, critic, opt, rows: dict, d: dict, args, rng, only_critic: bool) -
     if not stats:
         raise RuntimeError("no step of this round fits in the GPU's memory: a smaller --chunk")
     m = np.mean(stats, 0)
-    return dict(steps=steps, lost=lost, first_kl=float(stats[0][2]), kl=float(stats[-1][2]), clipped=float(m[3]), value_loss=float(m[1]), explained=float(explained), grad=float(m[4]), learned=len(at))
+    return dict(steps=steps, again=again, lost=lost, first_kl=float(stats[0][2]), kl=float(stats[-1][2]), clipped=float(m[3]), value_loss=float(m[1]), explained=float(explained), grad=float(m[4]), learned=len(at))
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--run", default="runs/hog"), p.add_argument("--rounds", type=int, default=100000), p.add_argument("--games", type=int, default=256), p.add_argument("--groups", type=int, default=2)
+    p.add_argument("--run", default="runs/hog"), p.add_argument("--rounds", type=int, default=100000), p.add_argument("--games", type=int, default=384), p.add_argument("--groups", type=int, default=2)
     p.add_argument("--steps", type=int, default=128), p.add_argument("--threads", type=int, default=6), p.add_argument("--temperature", type=float, default=.5), p.add_argument("--level", type=int, default=16)
     p.add_argument("--waits", type=float, default=.3), p.add_argument("--gamma", type=float, default=.9995), p.add_argument("--lam", type=float, default=.985)
-    p.add_argument("--epochs", type=int, default=2), p.add_argument("--rows", type=int, default=32), p.add_argument("--chunk", type=int, default=192)
+    p.add_argument("--epochs", type=int, default=2), p.add_argument("--rows", type=int, default=32), p.add_argument("--chunk", type=int, default=256, help="positions at once, counted as cost() does")
     p.add_argument("--lr", type=float, default=1e-5), p.add_argument("--critic", type=float, default=3e-4), p.add_argument("--slow", type=int, default=20, help="rounds in which the learning rate grows to its full size")
     p.add_argument("--clip", type=float, default=.2), p.add_argument("--grad", type=float, default=1.), p.add_argument("--far", type=float, default=.03)
     p.add_argument("--save", type=int, default=25), p.add_argument("--warm", type=int, default=20, help="rounds in which only the critic learns: it has to know this deck to judge")
@@ -249,7 +251,7 @@ def main() -> None:
         opt.param_groups[0]["lr"], opt.param_groups[1]["lr"] = 0. if only_critic else args.lr * min(1., (done - args.warm + 1) / args.slow), args.critic
         rows, d, results = play(groups, args.steps, args.waits, rng)
         torch.cuda.empty_cache()                              # the lesson needs nearly all of the GPU
-        t1 = time.time()
+        t1, held = time.time(), torch.cuda.memory_allocated()
         s = learn(net, critic, opt, rows, d, args, rng, only_critic)
         del rows
         torch.cuda.empty_cache()
@@ -257,7 +259,7 @@ def main() -> None:
         recent = (recent + results)[-3000:]
         won = {r.name: [x[2] for x in recent if x[0] == k and not np.isnan(x[2])] for k, r in enumerate(rivals)}
         line = dict(round=done, games=games, plays=int((d["card"] >= 0).sum()), won={k: round(100 * float(np.mean(x)), 1) if x else None for k, x in won.items()},
-                    faults=int(sum(np.isnan(x[2]) for x in results)), **{k: round(x, 5) if isinstance(x, float) else x for k, x in s.items()}, play=round(t1 - t0, 1), learn=round(time.time() - t1, 1), gpu=[round(x() / 1e9, 1) for x in (torch.cuda.max_memory_allocated, torch.cuda.max_memory_reserved)])
+                    faults=int(sum(np.isnan(x[2]) for x in results)), **{k: round(x, 5) if isinstance(x, float) else x for k, x in s.items()}, play=round(t1 - t0, 1), learn=round(time.time() - t1, 1), gpu=[round(x() / 1e9, 1) for x in (lambda: held, torch.cuda.max_memory_allocated, torch.cuda.max_memory_reserved)])
         with open(run / "log.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(line) + "\n")
         print(json.dumps(line), flush=True)

@@ -9,14 +9,14 @@ import torch
 if not torch.cuda.is_available():
     pytest.skip("no GPU", allow_module_level=True)
 from hog26.game import HOG, pool, simulator, start  # noqa: E402
-from hog26.mastermind import FILE, PATHS, Critic, Seats, in_line, lesson_part, load, rope  # noqa: E402
+from hog26.mastermind import FILE, PATHS, Critic, Seats, compiled, in_line, lesson_part, load, rope, widths  # noqa: E402
 
 FIRM = dict(gate=1., card=1e-5, tile=1e-5, top=1.)
 
 
 @pytest.fixture(scope="module")
 def net():
-    return load()
+    return compiled(load())
 
 
 def battles(n=20, seed=0):
@@ -88,6 +88,7 @@ def test_a_lesson_sees_what_was_seen_in_play(net):
     wide = max(k["x"]["role"].shape[1] for k in kept)
     pad = lambda a: np.pad(a, [(0, wide - a.shape[0])] + [(0, 0)] * (a.ndim - 1))
     x = {k: torch.from_numpy(np.stack([pad(kept[t]["x"][k][i]) if k in ("role", "identity", "buff_ids", "nums") else kept[t]["x"][k][i] for i, t in at])).cuda() for k in kept[0]["x"]}
+    x["wide"] = widths(x["role"].cpu().numpy())
     line = lambda k: torch.from_numpy(np.stack([y[k] for y in kept], 1)).cuda()
     with torch.no_grad(), torch.autocast("cuda", torch.bfloat16):
         out = lesson_part(net, critic, x, s, t, torch.stack([k["token"] for k in kept], 1), torch.stack([k["scene"] for k in kept], 1), line("time"), line("battle"), in_line(memory, time0), *rope())

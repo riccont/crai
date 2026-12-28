@@ -14,6 +14,7 @@ from .paths import PATHS
 
 sys.path.insert(0, str(PATHS["mastermind"]))
 from mastermind.encoder import ObservationLayout, SeatObservationEncoder  # noqa: E402
+from mastermind.features import TOWERS_START  # noqa: E402
 from mastermind.model import MastermindActor, MastermindConfig, rope_cos_sin  # noqa: E402
 from mastermind.tables import DEFAULT_TABLES_PATH, load_static_bundle_with_sha  # noqa: E402
 
@@ -57,14 +58,31 @@ def rope(size: int = 2048):
     return rope_cos_sin(torch.arange(size), 32, torch.device("cuda"), torch.bfloat16)
 
 
-WIDTHS, BOARDS, PLACES = (64, 112), (64, 128, 192, 256), (32, 64, 128, 256)          # few sizes: each has to be compiled
+# places for units, and batches: few sizes, for each has to be compiled. Nine battles in ten fit in the first width.
+SIZES, PLACES = {40: (64, 128, 192, 256), 64: (16, 64), 112: (4, 16)}, (32, 64, 128)
+WIDTHS = tuple(SIZES)
 
 
 def compiled(net: MastermindActor) -> MastermindActor:
-    """The two heavy parts compiled for the lessons, in a few fixed sizes: a third faster. In play it gains nothing."""
+    """The two heavy parts compiled for a few fixed sizes: twice as fast."""
     torch._dynamo.config.recompile_limit = 128
     net.fast = torch.compile(net.encode_board, dynamic=False), torch.compile(net.tile_head.forward, dynamic=False)
     return net
+
+
+def up(a: np.ndarray):
+    """To the GPU without waiting for what it is doing."""
+    return torch.from_numpy(a).pin_memory().cuda(non_blocking=True)
+
+
+def cost(counts) -> float:
+    """What the GPU needs for so many positions of each width, filled up as they are for the network: every unit looks at every
+    other, so it goes with the square. In positions of the first width."""
+    out = 0.
+    for n, (wide, sizes) in zip(counts, SIZES.items()):
+        n = int(n)
+        out += (n // sizes[-1] * sizes[-1] + (fit(n % sizes[-1], sizes) if n % sizes[-1] else 0)) * (wide / WIDTHS[0]) ** 2
+    return out
 
 
 def even(x, size: int, at: int):
@@ -73,17 +91,30 @@ def even(x, size: int, at: int):
 
 
 def fit(n: int, sizes) -> int:
-    return next((s for s in sizes if s >= n), n)
+    return next((s for s in sizes if s >= n), sizes[-1])
+
+
+def widths(role: np.ndarray) -> np.ndarray:
+    """How much room each position needs: up to its last place in use, for there are empty ones before it."""
+    last = role.shape[1] - (role[:, ::-1] != 0).argmax(1)
+    return np.array(WIDTHS)[np.searchsorted(WIDTHS, last)]
 
 
 def encode(net, x: dict):
-    x = [x[k] for k in INPUTS[:4]]
-    if not (hasattr(net, "fast") and torch.is_grad_enabled()):
-        return net.encode_board(*x)
-    n, wide = x[0].shape
-    x = [even(even(a, fit(wide, WIDTHS), 1), fit(n, BOARDS), 0) for a in x]
-    board, key_mask, xy, radius = net.fast[0](*x)
-    return board[:n], key_mask[:n], xy[:n], radius[:n]
+    """The board, each position with others of its size: one crowded battle does not weigh on all."""
+    if not hasattr(net, "fast"):
+        return net.encode_board(*(x[k] for k in INPUTS[:4]))
+    order, parts, most = [], [], int(x["wide"].max())
+    for wide, sizes in SIZES.items():
+        rows = np.flatnonzero(x["wide"] == wide)
+        for at in range(0, len(rows), sizes[-1]):
+            some = rows[at:at + sizes[-1]]
+            i, n = up(some), len(some)
+            out = net.fast[0](*(even(even(x[k][:, :wide][i], wide, 1), fit(n, sizes), 0) for k in INPUTS[:4]))
+            order.append(some)
+            parts.append([even(a[:n], most - (0 if k < 2 else TOWERS_START), 1) for k, a in enumerate(out)])
+    back = up(np.argsort(np.concatenate(order)))
+    return [torch.cat(a)[back] for a in zip(*parts)]
 
 
 def board_part(net, x: dict):
@@ -94,7 +125,7 @@ def board_part(net, x: dict):
 
 
 def heads_part(net, x: dict, board, key_mask, cond, h_long, h_short):
-    x = x | {"role": even(x["role"], board.shape[1], 1), "identity": even(x["identity"], board.shape[1], 1)}
+    x = x | {k: even(x[k][:, :board.shape[1]], board.shape[1], 1) for k in ("role", "identity")}
     d = net.fuse_decision(h_long, net.short_pool_proj(h_short), cond, board, key_mask)
     cards = net.build_candidates(board, x["identity"], x["ability_card"], *net.gather_heroes(board, x["role"], x["ability_unit_slot"]))
     return d, cards, net.gate_logits(d, cards, x["legal_cand"]).float(), net.cand_logits(d, cards, x["legal_cand"]).float()
@@ -123,12 +154,15 @@ def step_part(net, x: dict, rings, slots, times, cos, sin):
     return dict(board=board, key_mask=key_mask, xy=xy, radius=radius, h_short=h_short, h_long=h_long, d=d, cards=cards, gate=gate, card=card, token=token, scene=scene)
 
 
-def tile_part(net, o: dict, rows, card):
-    """Where to put the card: asked only for the places that play one."""
+def tile_part(net, o: dict, rows, card, wide: int = 0):
+    """Where to put the card: asked only for the places that play one. ``wide``: the room that these need."""
     x = [o["d"][rows], o["cards"][rows, card], *(o[k][rows] for k in ("board", "h_short", "xy", "radius", "key_mask"))]
-    if not (hasattr(net, "fast") and torch.is_grad_enabled()):
+    if not hasattr(net, "fast"):
         return net.tile_head(*x).float()
-    return net.fast[1](*(even(a, fit(len(rows), PLACES), 0) for a in x))[:len(rows)].float()
+    room = {2: wide, 4: wide - TOWERS_START, 5: wide - TOWERS_START, 6: wide}
+    x = [a[:, :room[k]] if k in room else a for k, a in enumerate(x)]
+    most = PLACES[-1]
+    return torch.cat([net.fast[1](*(even(a[i:i + most], fit(len(a[i:i + most]), PLACES), 0) for a in x))[:len(rows) - i] for i in range(0, len(rows), most)]).float()
 
 
 def cold(logits, mask, t: float):
@@ -207,16 +241,16 @@ class Seats:
         return x, m
 
     @torch.no_grad()
-    def act(self, new: np.ndarray, keep: bool = False):
-        """The moves of this moment, in all the battles; ``new``: those that have just begun. ``keep``: also what a lesson needs."""
+    def ask(self, new: np.ndarray) -> dict:
+        """Puts this moment of all the battles to the network, and does not wait; ``new``: those that have just begun."""
         if new.any():
             self.begin(new)
         o, m = self.see()
         x = self.inputs.encode_step(self.rows, o, m, self.time, pad_to=16)
         heads, native = x["headers"], x["model_to_native_ab"]
         x = {k: x[k] for k in INPUTS}
-        on = {k: torch.from_numpy(a).cuda() for k, a in x.items()}
-        t = torch.from_numpy(self.time).cuda()
+        on = {k: up(a) for k, a in x.items()} | {"wide": widths(x["role"])}
+        t = up(self.time)
         with torch.autocast("cuda", torch.bfloat16):
             out = step_part(self.net, on, self.rings, (t % LONG, t % SHORT), t, self.cos, self.sin)
         value = self.critic(out["d"], out["h_long"], out["board"], out["key_mask"]) if self.critic else None
@@ -227,17 +261,25 @@ class Seats:
         pick = cold(out["card"], legal | ~can[:, None], self.how["card"])
         card = draw(pick, self.how["top"])
         logp = torch.where(go, gate[:, 1] + pick.gather(1, card[:, None])[:, 0], torch.where(can, gate[:, 0], 0.))
-        card = torch.where(go, card, -1).cpu().numpy()
+        return dict(o=o, m=m, x=x, heads=heads, native=native, wide=on["wide"], out=out, value=value, logp=logp, card=torch.where(go, card, -1))
+
+    def act(self, new: np.ndarray, keep: bool = False):
+        return self.answer(self.ask(new), keep)
+
+    @torch.no_grad()
+    def answer(self, q: dict, keep: bool = False):
+        """The moves for what was asked. ``keep``: also what a lesson needs."""
+        o, m, x, heads, native, out, logp, value = (q[k] for k in ("o", "m", "x", "heads", "native", "out", "logp", "value"))
+        card = q["card"].cpu().numpy()
         actions, tile, plays = np.zeros(self.n, np.int32), np.full(self.n, -1), np.flatnonzero((card >= 0) & (card < 4))
         if len(plays):
-            size = next((s for s in (16, 32, 64, 128) if s >= len(plays)), self.n)
-            j = torch.from_numpy(np.resize(plays, max(size, len(plays)))).cuda()
-            c = torch.from_numpy(card).cuda()[j]
-            free = torch.from_numpy(m[plays, 1:ABILITY].reshape(-1, 4, TILES)[np.arange(len(plays)), card[plays]] != 0).cuda()
+            j = up(plays)
+            c = q["card"][j]
+            free = up(m[plays, 1:ABILITY].reshape(-1, 4, TILES)[np.arange(len(plays)), card[plays]] != 0)
             with torch.autocast("cuda", torch.bfloat16):
-                where = cold(tile_part(self.net, out, j, c)[:len(plays)], free, self.how["tile"])
+                where = cold(tile_part(self.net, out, j, c, int(q["wide"][plays].max())), free, self.how["tile"])
             at = draw(where, self.how["top"])
-            logp[j[:len(plays)]] += where.gather(1, at[:, None])[:, 0]
+            logp[j] += where.gather(1, at[:, None])[:, 0]
             tile[plays] = at.cpu().numpy()
             actions[plays] = 1 + card[plays] * TILES + tile[plays]
         for i in np.flatnonzero(card >= 4):

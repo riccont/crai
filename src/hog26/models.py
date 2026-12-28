@@ -34,11 +34,11 @@ class Mastermind:
     """Mastermind, or a version of ours, ready to sit at any battles."""
 
     def __init__(self, net=None, name: str = "Mastermind", how: dict = mastermind.PLAY):
-        self.net, self.name, self.how = net or mastermind.load(), name, how
+        self.net, self.name, self.how = net or mastermind.compiled(mastermind.load()), name, how
 
     def sit(self, v, envs, sides, decks, level: int = 16) -> mastermind.Seats:
         return mastermind.Seats(self.net, v, envs, sides, decks, level, self.how)
 
 
 def saved(file: str | Path) -> Mastermind:
-    return Mastermind(mastermind.load(file), Path(file).stem)
+    return Mastermind(mastermind.compiled(mastermind.load(file)), Path(file).stem)
