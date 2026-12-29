@@ -9,7 +9,8 @@ import torch
 if not torch.cuda.is_available():
     pytest.skip("no GPU", allow_module_level=True)
 from hog26.game import HOG, pool, simulator, start  # noqa: E402
-from hog26.mastermind import FILE, PATHS, Critic, Seats, compiled, in_line, lesson_part, load, rope, widths  # noqa: E402
+from hog26.train import LOUD  # noqa: E402
+from hog26.mastermind import FILE, HALF, PATHS, Critic, Seats, compiled, in_line, lesson_part, load, rope, widths  # noqa: E402
 
 FIRM = dict(gate=1., card=1e-5, tile=1e-5, top=1.)
 
@@ -90,7 +91,7 @@ def test_a_lesson_sees_what_was_seen_in_play(net):
     x = {k: torch.from_numpy(np.stack([pad(kept[t]["x"][k][i]) if k in ("role", "identity", "buff_ids", "nums") else kept[t]["x"][k][i] for i, t in at])).cuda() for k in kept[0]["x"]}
     x["wide"] = widths(x["role"].cpu().numpy())
     line = lambda k: torch.from_numpy(np.stack([y[k] for y in kept], 1)).cuda()
-    with torch.no_grad(), torch.autocast("cuda", torch.bfloat16):
+    with torch.no_grad(), torch.autocast("cuda", HALF):
         out = lesson_part(net, critic, x, s, t, torch.stack([k["token"] for k in kept], 1), torch.stack([k["scene"] for k in kept], 1), line("time"), line("battle"), in_line(memory, time0), *rope())
     gate, card = torch.log_softmax(out["gate"], 1), torch.log_softmax(out["card"].masked_fill(~x["legal_cand"], -torch.inf) / .25, 1)
     value = torch.stack([k["value"] for k in kept], 1)[s, t]
@@ -100,6 +101,17 @@ def test_a_lesson_sees_what_was_seen_in_play(net):
     assert waits.sum() > 50 and (gate[waits, 0].exp() - lp[waits].exp()).abs().max() < .05
     assert (value - out["value"]).abs().max() < .05 and value.std() > .01
     assert torch.isfinite(card[~waits]).any()
+    few = torch.arange(24).cuda()                               # and the lesson leaves gradients that are numbers, in FP16 too
+    x = {k: y[few] if torch.is_tensor(y) else y[:24] for k, y in x.items()}
+    with torch.autocast("cuda", HALF):
+        out = lesson_part(net, critic, x, s[few], t[few], torch.stack([k["token"] for k in kept], 1), torch.stack([k["scene"] for k in kept], 1), line("time"), line("battle"), in_line(memory, time0), *rope())
+        lp = torch.log_softmax(out["gate"].float(), 1)[:, 0]
+    ((-lp.mean() + ((out["value"] - 1) ** 2).mean()) * LOUD[0]).backward()
+    grads = [p.grad / LOUD[0] for p in [*net.parameters(), *critic.parameters()] if p.grad is not None]
+    size = torch.stack(torch._foreach_norm(grads)).norm().item()
+    print("gradients", len(grads), "size", size, HALF)
+    net.zero_grad(set_to_none=True)
+    assert len(grads) > 50 and np.isfinite(size) and size > 0
 
 
 def test_the_file_is_the_one_that_was_checked():

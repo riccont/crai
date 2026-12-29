@@ -16,6 +16,8 @@ import torch.nn.functional as F
 from onnx import numpy_helper
 from torch import nn
 
+from .mastermind import HALF
+
 HEADER, ROW, ENTITY_COUNT, ROWS = 224, 34, 48, (48, 200)
 TYPES = {1: torch.float32, 6: torch.int32, 7: torch.int64, 9: torch.bool, 11: torch.float64}
 
@@ -381,7 +383,7 @@ class Engine:
         O, M = o.clone(), m.clone()
 
         def run():
-            with torch.autocast("cuda", torch.bfloat16, cache_enabled=False):
+            with torch.autocast("cuda", HALF, cache_enabled=False):
                 return self.net(O, M, rows, self.weights)
         run(), run()
         torch.cuda.synchronize()

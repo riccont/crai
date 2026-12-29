@@ -36,8 +36,8 @@ class Mastermind:
     def __init__(self, net=None, name: str = "Mastermind", how: dict = mastermind.PLAY):
         self.net, self.name, self.how = net or mastermind.compiled(mastermind.load()), name, how
 
-    def sit(self, v, envs, sides, decks, level: int = 16) -> mastermind.Seats:
-        return mastermind.Seats(self.net, v, envs, sides, decks, level, self.how)
+    def sit(self, v, envs, sides, decks, level: int = 16, guests: int = 0) -> mastermind.Seats:
+        return mastermind.Seats(self.net, v, envs, sides, decks, level, self.how, guests=guests)
 
 
 def saved(file: str | Path) -> Mastermind:

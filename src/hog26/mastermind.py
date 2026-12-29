@@ -2,6 +2,7 @@
 here are the battles' memory, the choice of a move on the GPU, a critic, and the pass that learns with the memory as it was in play."""
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -23,6 +24,8 @@ TILES, LONG, SHORT, SCENE = 576, 128, 16, 8
 ABILITY = 1 + 4 * TILES
 SLOTS = {"normal": 0, "evo": 1, "hero": 2}
 INPUTS = ("role", "identity", "buff_ids", "nums", "prev", "ability_card", "legal_cand", "ability_unit_slot")
+# BF16 where the GPU really has it; older ones (a T4) only pretend to, and are faster in FP16
+HALF = torch.float16 if os.environ.get("HOG26_HALF") == "fp16" or torch.cuda.is_available() and not torch.cuda.is_bf16_supported(including_emulation=False) else torch.bfloat16
 PLAY = dict(gate=1., card=.25, tile=.25, top=.9)      # how sharply Mastermind chooses when it is judged
 
 
@@ -55,7 +58,7 @@ class Critic(nn.Module):
 
 
 def rope(size: int = 2048):
-    return rope_cos_sin(torch.arange(size), 32, torch.device("cuda"), torch.bfloat16)
+    return rope_cos_sin(torch.arange(size), 32, torch.device("cuda"), HALF)
 
 
 # places for units, and batches: few sizes, for each has to be compiled. Nine battles in ten fit in the first width.
@@ -135,7 +138,7 @@ def step_part(net, x: dict, rings, slots, times, cos, sin):
     """One moment of many battles. ``rings``: the keys and values of the last 128 moments, twice, and of the last 16 scenes."""
     board, key_mask, xy, radius, cond, scene, token = board_part(net, x)
     n = torch.arange(len(times), device=times.device)
-    h = token.to(torch.bfloat16)[:, None]
+    h = token.to(HALF)[:, None]
     seen = (torch.arange(LONG, device=times.device)[None] <= times[:, None])[:, None, None]
     for block, (kb, vb) in zip(net.long_blocks, rings[:2]):
         q, k, v = block.project_qkv_step(h, cos[times, None], sin[times, None])
@@ -144,7 +147,7 @@ def step_part(net, x: dict, rings, slots, times, cos, sin):
         h = h + block.ffn(block.norm2(h))
     h_long = net.long_norm(h[:, 0])
     block, (kb, vb) = net.short_blocks[0], rings[2]
-    s = scene.to(torch.bfloat16) + net.scene_slot_emb.to(torch.bfloat16)
+    s = scene.to(HALF) + net.scene_slot_emb.to(HALF)
     q, k, v = block.project_qkv_step(s, cos[times, None].expand(-1, SCENE, -1), sin[times, None].expand(-1, SCENE, -1))
     kb[n, :, slots[1]], vb[n, :, slots[1]] = k.to(kb.dtype), v.to(vb.dtype)
     seen = (torch.arange(SHORT, device=times.device)[None] <= times[:, None]).repeat_interleave(SCENE, 1)[:, None, None]
@@ -166,7 +169,7 @@ def tile_part(net, o: dict, rows, card, wide: int = 0):
 
 
 def cold(logits, mask, t: float):
-    return torch.log_softmax(logits.masked_fill(~mask, -torch.inf) / t, 1)
+    return torch.log_softmax(logits.float().masked_fill(~mask, -torch.inf) / t, 1)
 
 
 def draw(logp, top: float = 1.):
@@ -182,12 +185,13 @@ def draw(logp, top: float = 1.):
 class Seats:
     """Mastermind on one side of ``count`` battles that go on together, each from its own moment."""
 
-    def __init__(self, net: MastermindActor, v, envs: np.ndarray, sides: np.ndarray, decks: list[dict], level: int = 16, how: dict = PLAY, critic=None):
+    def __init__(self, net: MastermindActor, v, envs: np.ndarray, sides: np.ndarray, decks: list[dict], level: int = 16, how: dict = PLAY, critic=None, guests: int = 0):
+        """``guests``: battles of someone else that this network only looks at, after its own."""
         self.net, self.v, self.envs, self.sides, self.how, self.critic, n = net, v, np.asarray(envs), np.asarray(sides), how, critic, len(envs)
         self.n, self.rows, self.layout, h = n, np.arange(n), ObservationLayout(v.schema), v.schema.header
         self.inputs = SeatObservationEncoder(self.layout, v.metadata, n, bundle())
         self.decks, self.level = [(d["cards"], [SLOTS[s] for s in d["slots"]]) for d in decks], level
-        self.rings = [[torch.zeros(n, 12, *s, 32, device="cuda", dtype=torch.bfloat16) for _ in range(2)] for s in ((LONG,), (LONG,), (SHORT, SCENE))]
+        self.rings = [[torch.zeros(n + guests, 12, *s, 32, device="cuda", dtype=HALF) for _ in range(2)] for s in ((LONG,), (LONG,), (SHORT, SCENE))]
         self.cos, self.sin = rope()
         self.time, self.asked, self.casts = np.zeros(n, np.int64), np.full((n, 2, 2), -1, np.int64), [{} for _ in range(n)]
         self.cast = np.zeros((n, 5), np.int64)
@@ -241,27 +245,32 @@ class Seats:
         return x, m
 
     @torch.no_grad()
-    def ask(self, new: np.ndarray) -> dict:
-        """Puts this moment of all the battles to the network, and does not wait; ``new``: those that have just begun."""
+    def ask(self, new: np.ndarray, guests: dict | None = None) -> dict:
+        """Puts this moment of all the battles to the network, and does not wait; ``new``: those that have just begun.
+        ``guests``: what another player asked, for its first battles."""
         if new.any():
             self.begin(new)
         o, m = self.see()
         x = self.inputs.encode_step(self.rows, o, m, self.time, pad_to=16)
         heads, native = x["headers"], x["model_to_native_ab"]
-        x = {k: x[k] for k in INPUTS}
+        x, time = {k: x[k] for k in INPUTS}, self.time
+        if guests:
+            many, most = len(self.rings[0][0]) - self.n, max(x["role"].shape[1], guests["x"]["role"].shape[1])
+            pad = lambda a, k: np.pad(a, [(0, 0), (0, most - a.shape[1])] + [(0, 0)] * (a.ndim - 2)) if k in INPUTS[:4] else a
+            x, time = {k: np.concatenate([pad(a, k), pad(guests["x"][k][:many], k)]) for k, a in x.items()}, np.concatenate([time, guests["time"][:many]])
         on = {k: up(a) for k, a in x.items()} | {"wide": widths(x["role"])}
-        t = up(self.time)
-        with torch.autocast("cuda", torch.bfloat16):
+        t = up(time)
+        with torch.autocast("cuda", HALF):
             out = step_part(self.net, on, self.rings, (t % LONG, t % SHORT), t, self.cos, self.sin)
         value = self.critic(out["d"], out["h_long"], out["board"], out["key_mask"]) if self.critic else None
         legal = on["legal_cand"]
         can = legal.any(1)
         gate = torch.log_softmax(out["gate"] / self.how["gate"], 1)
-        go = (torch.rand(self.n, device="cuda") < gate[:, 1].exp()) & can
+        go = (torch.rand(len(time), device="cuda") < gate[:, 1].exp()) & can
         pick = cold(out["card"], legal | ~can[:, None], self.how["card"])
         card = draw(pick, self.how["top"])
         logp = torch.where(go, gate[:, 1] + pick.gather(1, card[:, None])[:, 0], torch.where(can, gate[:, 0], 0.))
-        return dict(o=o, m=m, x=x, heads=heads, native=native, wide=on["wide"], out=out, value=value, logp=logp, card=torch.where(go, card, -1))
+        return dict(o=o, m=m, x=x, heads=heads, native=native, wide=on["wide"], time=self.time.copy(), out=out, value=value, logp=logp, card=torch.where(go, card, -1))
 
     def act(self, new: np.ndarray, keep: bool = False):
         return self.answer(self.ask(new), keep)
@@ -270,13 +279,13 @@ class Seats:
     def answer(self, q: dict, keep: bool = False):
         """The moves for what was asked. ``keep``: also what a lesson needs."""
         o, m, x, heads, native, out, logp, value = (q[k] for k in ("o", "m", "x", "heads", "native", "out", "logp", "value"))
-        card = q["card"].cpu().numpy()
+        card = q["card"][:self.n].cpu().numpy()
         actions, tile, plays = np.zeros(self.n, np.int32), np.full(self.n, -1), np.flatnonzero((card >= 0) & (card < 4))
         if len(plays):
             j = up(plays)
             c = q["card"][j]
             free = up(m[plays, 1:ABILITY].reshape(-1, 4, TILES)[np.arange(len(plays)), card[plays]] != 0)
-            with torch.autocast("cuda", torch.bfloat16):
+            with torch.autocast("cuda", HALF):
                 where = cold(tile_part(self.net, out, j, c, int(q["wide"][plays].max())), free, self.how["tile"])
             at = draw(where, self.how["top"])
             logp[j] += where.gather(1, at[:, None])[:, 0]
@@ -288,11 +297,10 @@ class Seats:
             self.asked[i, k] = o[i, self.tick], o[i, self.unit[k]]
         for i in np.flatnonzero(card >= 0):
             self.inputs.record_action(int(i), int(card[i]), int(tile[i]), int(self.time[i]), heads[i]["hand"])
-        time = self.time.copy()
         self.time += 1
         if not keep:
             return actions
-        return actions, dict(x=x, m=m, card=card, tile=tile, time=time, can=x["legal_cand"].any(1), logp=logp, value=value, token=out["token"].to(torch.bfloat16), scene=out["scene"].to(torch.bfloat16))
+        return actions, dict(x=x, m=m, card=card, tile=tile, time=q["time"], can=x["legal_cand"].any(1), logp=logp, value=value, token=out["token"].to(HALF), scene=out["scene"].to(HALF))
 
 
 _bundle = None

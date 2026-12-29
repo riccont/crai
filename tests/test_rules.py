@@ -4,7 +4,8 @@ import torch
 
 from hog26.game import ABILITY, HOG, open_masks, pool
 from hog26.mastermind import cold, cost, draw, widths
-from hog26.train import advantages, parcels
+from hog26.exam import compare, verdict
+from hog26.train import advantages, apart, parcels
 
 
 def test_a_choice_is_always_allowed_and_among_the_likeliest():
@@ -50,6 +51,27 @@ def test_every_row_is_in_one_parcel_and_none_is_too_big():
     assert sum(parts, []) == list(rows)
     assert all(len(p) == 1 or cost(counts[p].sum(0)) <= 256 and plays[p].sum() <= 64 for p in parts)
     assert cost((64, 0, 0)) == 64 and cost((1, 0, 0)) == 64 and cost((0, 1, 0)) == 16 * 1.6 ** 2 and cost((257, 0, 0)) == 320
+
+
+def test_the_distance_from_the_original():
+    m = torch.rand(50, 576) < .3
+    m[:, 0] = True
+    a, b = torch.randn(50, 576, requires_grad=True), torch.randn(50, 576)
+    far = apart(cold(a, m, .5), cold(b, m, .5))
+    far.sum().backward()
+    assert (far > 0).all() and torch.isfinite(a.grad).all() and a.grad.abs().sum() > 0
+    assert apart(cold(b, m, .5), cold(b, m, .5)).abs().max() < 1e-5
+    p, q = torch.tensor([[.5, .5]]).log(), torch.tensor([[.9, .1]]).log()
+    assert np.isclose(apart(p, q).item(), .5 * np.log(.5 / .9) + .5 * np.log(.5 / .1))
+
+
+def test_the_exam_tells_better_from_worse_and_from_luck():
+    a = np.tile([1., 0.], 500)
+    assert compare(a, a)[0] == 0 and verdict(*compare(a, np.r_[np.ones(100), a[100:]])) == "best"
+    worse, luck = a.copy(), a.copy()
+    worse[:200], luck[0] = 0, 0
+    assert verdict(*compare(a, worse)) == "worse" and verdict(*compare(a, luck)) == "kept"
+    assert compare([1., np.nan, 0.], [1., 1., 1.])[0] == .5
 
 
 def test_the_deck_is_the_one_of_the_ranking():

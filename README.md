@@ -13,8 +13,7 @@
 </p>
 
 > [!NOTE]
-> **Status, 28 December 2026: about to begin.** The trainer is built and tested, the long run has not started, and there is no result of ours
-> to show yet.
+> **Status, 29 December 2026: just begun.** The first rounds are being played, and there is no result of ours to show yet.
 
 **The deck:** Hog Rider · Musketeer (Hero) · Ice Golem · Ice Spirit · Skeletons (Evo) · Cannon (Evo) · Fireball · The Log
 
@@ -40,16 +39,20 @@ flowchart LR
     T --> E[Tests on battles never trained on]
 ```
 
-- **Battles.** Always Hog 2.6 on one side, at level 16. On the other Mastermind itself, Ss-babaaini and GolemSmash v3, with the twenty decks of
-  the ladder: half of the time as often as the ladder meets them, half all alike.
+- **Battles.** Always Hog 2.6 on one side, at level 16. On the other, half of the time the model itself (35%) or one of its older versions (15%),
+  and half Mastermind (20%), Ss-babaaini (20%) and GolemSmash v3 (10%), with the twenty decks of the ladder: half of the time as often as the
+  ladder meets them, half all alike.
 - **Learning.** PPO in small steps. A lesson takes whole stretches of battles, with Mastermind's memory as it was in play.
+  The original Mastermind looks at some of the battles too, and going far from what it would do costs a little.
+- **The exam.** Every 80 rounds the same 1,024 battles against the three strong models, and 1,024 more when it matters. The best version is kept;
+  when a new one is clearly worse, the training goes back to the best and takes smaller steps.
 - **The critic.** Mastermind's file has none, so a new one learns first, alone, to tell who is winning with this deck.
 - **Only what a player can see.** The other side's elixir and hand are not in the input.
 - **The way it is judged.** The local kit of [TowerBench](https://ofthevalley.cc/towerbench/), a public ranking on the same simulator, at level 11.
 
 ## Quick start
 
-You need Python 3.12, a CUDA GPU, Java 21, and [crforge](https://github.com/voonhous/crforge) built with its card tables, as its own guide says.
+You need Python 3.12, a CUDA GPU (BF16, or FP16 on older ones), Java 21, and [crforge](https://github.com/voonhous/crforge) built with its card tables, as its own guide says.
 Mastermind goes in a folder of its own, as it is downloaded. Neither the card tables, which come from the game, nor any model file is in this
 repository.
 
@@ -69,7 +72,7 @@ Training goes on from where it was when it is started again. A file named `stop`
 | Path | What it is |
 | --- | --- |
 | `src/hog26/mastermind.py` | Mastermind played in large batches, its memory, the critic, and the pass that learns |
-| `src/hog26/train.py` | The training |
+| `src/hog26/train.py`, `exam.py` | The training, and the exam that keeps the best version |
 | `src/hog26/game.py`, `models.py` | The battles and the players |
 | `src/hog26/network.py` | The GolemSmash family in PyTorch, as opponents |
 | `src/hog26/evaluate.py`, `bot.py` | Tests against strong models, and the TowerBench adapter |
