@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from torch.utils._pytree import tree_map_only
 
 from .exam import Exam
 from .game import HOG, pool, result, simulator, start
@@ -287,6 +288,12 @@ def learn(net, critic, opt, rows: dict, d: dict, args, rng, only_critic: bool) -
     return dict(steps=steps, again=again, lost=lost, first_kl=float(stats[0][2]), kl=float(stats[-1][2]), clipped=float(m[3]), value_loss=float(m[1]), explained=float(explained), drift=float(m[4]), grad=float(m[5]), learned=len(at))
 
 
+def put(state: dict, run: Path) -> None:
+    """On disk under another name first: a cut in the middle leaves the copy before."""
+    torch.save(state, run / "new.pt")
+    (run / "new.pt").replace(run / "latest.pt")
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--run", default="runs/hog"), p.add_argument("--rounds", type=int, default=100000), p.add_argument("--games", type=int, default=384), p.add_argument("--groups", type=int, default=2)
@@ -318,7 +325,7 @@ def main() -> None:
     exam = Exam(run, rivals[2:], decks, weights, args.battles, args.threads, args.level)
     how = dict(gate=1., card=args.temperature, tile=args.temperature, top=1.)
     groups = [Battles(args.games, net, critic, how, rivals, shares, decks, weights, 1000 * (g + 1) + done, args.threads, args.level, args.watched) for g in range(args.groups)]
-    rng, recent = np.random.default_rng(done), []
+    rng, recent, disk, kept = np.random.default_rng(done), [], ThreadPoolExecutor(1), None
     while done < args.rounds and not (run / "stop").exists():
         if done % args.past == 0:                             # one of its last ten saved versions sits on the other side
             older = sorted(run.glob("round_*.pt"))[-10:]
@@ -348,8 +355,12 @@ def main() -> None:
             scale /= 2
             for q in net.parameters():
                 opt.state.pop(q, None)
-        torch.save({"net": net.state_dict(), "critic": critic.state_dict(), "opt": opt.state_dict(), "round": done, "games": games, "scale": scale}, run / "new.pt")
-        (run / "new.pt").replace(run / "latest.pt")
+        if kept:
+            kept.result()
+        state = {"net": net.state_dict(), "critic": critic.state_dict(), "opt": opt.state_dict(), "round": done, "games": games, "scale": scale}
+        kept = disk.submit(put, tree_map_only(torch.Tensor, lambda x: x.to("cpu", copy=True), state), run)      # a slow disk does not hold up the next round
+    if kept:
+        kept.result()
 
 
 if __name__ == "__main__":
