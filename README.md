@@ -14,12 +14,14 @@
   <a href="docs/getting_started.md">Installation</a> ·
   <a href="docs/training.md">Training</a> ·
   <a href="docs/results.md">Results</a> ·
+  <a href="checkpoints/README.md">Models</a> ·
   <a href="docs/architecture.md">Architecture</a>
 </p>
 
 > **Status, 29 December 2026: 81 rounds in, first exam passed**
 >
-> With Hog 2.6 it already plays a little better than the model it starts from. Training goes on, and no model file is published yet.
+> With Hog 2.6 it already plays a little better than the model it starts from. Training goes on, and the best version so far
+> is [included](checkpoints/README.md).
 
 ## The model
 
@@ -33,7 +35,8 @@ minute of the battle, and goes on training it with Hog 2.6 only. Both played the
 | Mastermind v1 | 30.4% | 37.6% | 52.0% | 40.0% |
 | **CRAI, round 80** | **37.1%** | **40.1%** | **55.6%** | **44.2%** |
 
-The overall gain is **+4.3 ± 2.5 points**. See the [results](docs/results.md) for the margins and what is not certain yet.
+The overall gain is **+4.3 ± 2.5 points**. See the [results](docs/results.md) for the margins and what is not certain yet, and
+the [model guide](checkpoints/README.md) for the file.
 
 ## Features
 
@@ -44,7 +47,7 @@ The overall gain is **+4.3 ± 2.5 points**. See the [results](docs/results.md) f
 - **Runs on modest GPUs.** 768 battles at a time in 6 GB, with BF16, or FP16 on cards such as the T4.
 - **Only what a player can see.** The other side's elixir and hand are not in the input.
 
-**1 deck · 20 ladder decks to face · 19.4M parameters · 768 battles at a time**
+**1 included model · 1 deck · 20 ladder decks to face · 19.4M parameters · 768 battles at a time**
 
 ## Training flow
 
@@ -70,7 +73,7 @@ See the [architecture guide](docs/architecture.md) for where each part is in the
 For a fresh machine, follow the [installation guide](docs/getting_started.md). The steps below are a summary.
 
 **You need:** Python 3.12, a CUDA GPU, Java 21, [crforge](https://github.com/voonhous/crforge) built with its card tables, and Mastermind v1.
-Neither the card tables, which come from the game, nor any model file is in this repository.
+The card tables, which come from the game, and the other models are not in this repository.
 
 Run from the repository root:
 
@@ -95,10 +98,10 @@ Write in `paths.toml` where the simulator and the models are, then check that ev
 
 Started again, it goes on from the last round. The [training guide](docs/training.md) covers the options, the log and how to stop it.
 
-To compare the best version with Mastermind on the same battles:
+To compare the included model with Mastermind on the same battles:
 
 ```powershell
-.\.venv\Scripts\python.exe -m hog26.evaluate runs/hog/best.pt Mastermind --games 256
+.\.venv\Scripts\python.exe -m hog26.evaluate checkpoints/hog26-round-00080.pt Mastermind --games 256
 ```
 
 Use `--against` for the opponents, `--level` for the card level and `--seed` for the battles.
@@ -110,6 +113,7 @@ Use `--against` for the opponents, `--level` for the card level and `--seed` for
 | [Getting started](docs/getting_started.md) | Requirements, simulator, models and `paths.toml` |
 | [Training](docs/training.md) | Rounds, opponents, exams, options and the log |
 | [Results](docs/results.md) | Exams, margins and known limits |
+| [Models](checkpoints/README.md) | The included model, how to evaluate it, and its file |
 | [Architecture](docs/architecture.md) | Source map, network, critic and lessons |
 
 ## License

@@ -7,7 +7,7 @@ Margins are at 95%.
 
 ### Round 80, 29 December 2026: new best
 
-2,048 battles, the same for both.
+2,048 battles, the same for both. This version is [included](../checkpoints/README.md).
 
 | Opponent | Mastermind v1 | CRAI | Difference |
 | --- | --- | --- | --- |

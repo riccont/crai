@@ -8,3 +8,4 @@ __pycache__/
 *.onnx
 *.pt
 .pytest_cache/
+!/checkpoints/*.pt
