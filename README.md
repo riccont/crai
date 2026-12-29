@@ -5,7 +5,7 @@
 <p align="center"><strong>One deck, played as well as it can be.</strong></p>
 <p align="center">A Clash Royale model for Hog 2.6 Cycle, trained and played entirely offline in a simulator.</p>
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="Apache 2.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL_3.0-blue.svg" alt="AGPL 3.0"></a>
   <img src="https://img.shields.io/badge/Python-3.12-3776AB.svg" alt="Python 3.12">
   <img src="https://img.shields.io/badge/Learning-PPO-EE4C2C.svg" alt="PPO">
   <img src="https://img.shields.io/badge/Simulator-crforge-2ea44f.svg" alt="crforge">
@@ -13,7 +13,8 @@
 </p>
 
 > [!NOTE]
-> **Status, 29 December 2026: just begun.** The first rounds are being played, and there is no result of ours to show yet.
+> **Status, 29 December 2026: 81 rounds in, and past its first exam.** With Hog 2.6 it already plays a little better than the model it
+> starts from. The training goes on, and no model file is published yet.
 
 **The deck:** Hog Rider · Musketeer (Hero) · Ice Golem · Ice Spirit · Skeletons (Evo) · Cannon (Evo) · Fireball · The Log
 
@@ -50,6 +51,19 @@ flowchart LR
 - **Only what a player can see.** The other side's elixir and hand are not in the input.
 - **The way it is judged.** The local kit of [TowerBench](https://ofthevalley.cc/towerbench/), a public ranking on the same simulator, at level 11.
 
+## How it is going
+
+The first exam, after 80 rounds: the same 2,048 battles at level 16 for both, against each opponent with the ladder's decks.
+
+| Playing Hog 2.6 | against Mastermind | against Ss-babaaini | against GolemSmash v3 | all |
+| --- | --- | --- | --- | --- |
+| Mastermind v1, where it starts | 30.4% | 37.6% | 52.0% | 40.0% |
+| **CRAI, round 80** | **37.1%** | **40.1%** | **55.6%** | **44.2%** |
+| Difference | +6.7 ± 4.3 | +2.5 ± 4.5 | +3.6 ± 4.4 | **+4.3 ± 2.5** |
+
+The gain is certain only on the whole and against Mastermind; against the other two it is still within the margin. It has not been tried at
+TowerBench's level 11 yet.
+
 ## Quick start
 
 You need Python 3.12, a CUDA GPU (BF16, or FP16 on older ones), Java 21, and [crforge](https://github.com/voonhous/crforge) built with its card tables, as its own guide says.
@@ -85,8 +99,8 @@ Training goes on from where it was when it is started again. A file named `stop`
 
 ## Licence and thanks
 
-The code is [Apache 2.0](LICENSE). The starting model is Mastermind v1, © Mr-Badass2, AGPL-3.0, and
-`src/hog26/mastermind.py` follows its code; GolemSmash, an opponent, is © willyy5, MIT; the simulator is crforge, Apache 2.0; the decks and the
+The code is [AGPL-3.0](LICENSE), like the starting model, Mastermind v1, © Mr-Badass2, whose code
+`src/hog26/mastermind.py` follows; GolemSmash, an opponent, is © willyy5, MIT; the simulator is crforge, Apache 2.0; the decks and the
 evaluation kit are TowerBench's, MIT. [NOTICE](NOTICE) has the details.
 
 For research only: it never plays the real game. This content is not affiliated with, endorsed, sponsored, or specifically approved by Supercell.
