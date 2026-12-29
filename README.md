@@ -1,106 +1,121 @@
 <p align="center">
-  <img src="docs/assets/logo.png" width="260" alt="CRAI logo: golden letters on a blue shield, with a crown and crossed hammers">
+  <img src="docs/assets/logo.png" width="240" alt="CRAI logo: golden letters on a blue shield, with a crown and crossed hammers">
 </p>
 <h1 align="center">CRAI</h1>
 <p align="center"><strong>One deck, played as well as it can be.</strong></p>
-<p align="center">A Clash Royale model for Hog 2.6 Cycle, trained and played entirely offline in a simulator.</p>
+<p align="center">Train a Clash Royale model on Hog 2.6 Cycle, offline, with PPO self-play from a strong starting model.</p>
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL_3.0-blue.svg" alt="AGPL 3.0"></a>
   <img src="https://img.shields.io/badge/Python-3.12-3776AB.svg" alt="Python 3.12">
   <img src="https://img.shields.io/badge/Learning-PPO-EE4C2C.svg" alt="PPO">
-  <img src="https://img.shields.io/badge/Simulator-crforge-2ea44f.svg" alt="crforge">
-  <img src="https://img.shields.io/badge/Play-offline_only-critical.svg" alt="Offline only">
+  <a href="https://github.com/voonhous/crforge"><img src="https://img.shields.io/badge/Simulator-crforge-2ea44f.svg" alt="Simulator: crforge"></a>
+</p>
+<p align="center">
+  <a href="docs/getting_started.md">Installation</a> ·
+  <a href="docs/training.md">Training</a> ·
+  <a href="docs/results.md">Results</a> ·
+  <a href="docs/architecture.md">Architecture</a>
 </p>
 
-> [!NOTE]
-> **Status, 29 December 2026: 81 rounds in, and past its first exam.** With Hog 2.6 it already plays a little better than the model it
-> starts from. The training goes on, and no model file is published yet.
+> **Status, 29 December 2026: 81 rounds in, first exam passed**
+>
+> With Hog 2.6 it already plays a little better than the model it starts from. Training goes on, and no model file is published yet.
 
-**The deck:** Hog Rider · Musketeer (Hero) · Ice Golem · Ice Spirit · Skeletons (Evo) · Cannon (Evo) · Fireball · The Log
+## The model
 
-## Where it starts from
+**CRAI plays one deck:** Hog Rider · Musketeer (Hero) · Ice Golem · Ice Spirit · Skeletons (Evo) · Cannon (Evo) · Fireball · The Log
 
-This model does not start from zero. It starts from **[Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1)** by Mr-Badass2 (AGPL-3.0),
-a model that already plays every deck and remembers the last minute of the battle, and goes on training it with Hog 2.6 only. What is
-added here is the specialisation: the trainer, a critic, the opponents and the tests.
+It starts from [Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1) by Mr-Badass2, which plays every deck and remembers the last
+minute of the battle, and goes on training it with Hog 2.6 only. Both played the same 2,048 battles at level 16:
 
-With Hog 2.6 at level 16, 256 battles against each opponent with the ladder's decks:
+| Playing Hog 2.6 | vs Mastermind | vs Ss-babaaini | vs GolemSmash v3 | All |
+| --- | --- | --- | --- | --- |
+| Mastermind v1 | 30.4% | 37.6% | 52.0% | 40.0% |
+| **CRAI, round 80** | **37.1%** | **40.1%** | **55.6%** | **44.2%** |
 
-| Starting model | against GolemSmash v3 | against Ss-babaaini |
-| --- | --- | --- |
-| **Mastermind v1** | **52.5%** ± 6 | **39.1%** ± 6 |
-| GolemSmash v3 | 44.5% ± 6 | 17.8% ± 5 |
-| GolemSmash v2 | 21.5% ± 5 | 7.4% ± 3 |
+The overall gain is **+4.3 ± 2.5 points**. See the [results](docs/results.md) for the margins and what is not certain yet.
+
+## Features
+
+- **Specialised training.** One side always plays Hog 2.6; the other plays the ladder's twenty decks.
+- **Strong opponents.** The model itself, its older versions, Mastermind, Ss-babaaini and GolemSmash v3.
+- **Memory while learning.** Lessons take whole stretches of battles, with the memory as it was in play.
+- **An exam every 80 rounds.** The same battles for every version. The best one is kept, and a clearly worse one is undone.
+- **Runs on modest GPUs.** 768 battles at a time in 6 GB, with BF16, or FP16 on cards such as the T4.
+- **Only what a player can see.** The other side's elixir and hand are not in the input.
+
+**1 deck · 20 ladder decks to face · 19.4M parameters · 768 battles at a time**
+
+## Training flow
 
 ```mermaid
 flowchart LR
-    M[Mastermind, any deck] --> T[Battles with Hog 2.6]
-    O[Strong models, 20 ladder decks] --> T
-    T -->|PPO| T
-    T --> E[Tests on battles never trained on]
+    M[Mastermind v1] --> P[Hog 2.6 policy]
+    P --> S[Battles in crforge]
+    O[Older versions + strong models] --> S
+    D[20 ladder decks] --> S
+    S --> C[Critic]
+    C --> PPO[PPO]
+    PPO --> P
+    P --> E[Exam every 80 rounds]
+    E -->|better| B[Best version]
+    E -->|clearly worse| R[Back to the best]
+    R --> P
 ```
 
-- **Battles.** Always Hog 2.6 on one side, at level 16. On the other, half of the time the model itself (35%) or one of its older versions (15%),
-  and half Mastermind (20%), Ss-babaaini (20%) and GolemSmash v3 (10%), with the twenty decks of the ladder: half of the time as often as the
-  ladder meets them, half all alike.
-- **Learning.** PPO in small steps. A lesson takes whole stretches of battles, with Mastermind's memory as it was in play.
-  The original Mastermind looks at some of the battles too, and going far from what it would do costs a little.
-- **The exam.** Every 80 rounds the same 1,024 battles against the three strong models, and 1,024 more when it matters. The best version is kept;
-  when a new one is clearly worse, the training goes back to the best and takes smaller steps.
-- **The critic.** Mastermind's file has none, so a new one learns first, alone, to tell who is winning with this deck.
-- **Only what a player can see.** The other side's elixir and hand are not in the input.
-- **The way it is judged.** The local kit of [TowerBench](https://ofthevalley.cc/towerbench/), a public ranking on the same simulator, at level 11.
-
-## How it is going
-
-The first exam, after 80 rounds: the same 2,048 battles at level 16 for both, against each opponent with the ladder's decks.
-
-| Playing Hog 2.6 | against Mastermind | against Ss-babaaini | against GolemSmash v3 | all |
-| --- | --- | --- | --- | --- |
-| Mastermind v1, where it starts | 30.4% | 37.6% | 52.0% | 40.0% |
-| **CRAI, round 80** | **37.1%** | **40.1%** | **55.6%** | **44.2%** |
-| Difference | +6.7 ± 4.3 | +2.5 ± 4.5 | +3.6 ± 4.4 | **+4.3 ± 2.5** |
-
-The gain is certain only on the whole and against Mastermind; against the other two it is still within the margin. It has not been tried at
-TowerBench's level 11 yet.
+See the [architecture guide](docs/architecture.md) for where each part is in the code.
 
 ## Quick start
 
-You need Python 3.12, a CUDA GPU (BF16, or FP16 on older ones), Java 21, and [crforge](https://github.com/voonhous/crforge) built with its card tables, as its own guide says.
-Mastermind goes in a folder of its own, as it is downloaded. Neither the card tables, which come from the game, nor any model file is in this
-repository.
+For a fresh machine, follow the [installation guide](docs/getting_started.md). The steps below are a summary.
+
+**You need:** Python 3.12, a CUDA GPU, Java 21, [crforge](https://github.com/voonhous/crforge) built with its card tables, and Mastermind v1.
+Neither the card tables, which come from the game, nor any model file is in this repository.
+
+Run from the repository root:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cu128
 .\.venv\Scripts\python.exe -m pip install -e .[dev]
-copy paths.example.toml paths.toml      # then write where the simulator and the models are
+Copy-Item paths.example.toml paths.toml
+```
+
+Write in `paths.toml` where the simulator and the models are, then check that everything works:
+
+```powershell
 .\.venv\Scripts\python.exe -m pytest
+```
+
+## Train and evaluate
+
+```powershell
 .\.venv\Scripts\python.exe -m hog26.train --run runs/hog
 ```
 
-Training goes on from where it was when it is started again. A file named `stop` in the run's folder ends it at the end of the round.
+Started again, it goes on from the last round. The [training guide](docs/training.md) covers the options, the log and how to stop it.
 
-## What is here
+To compare the best version with Mastermind on the same battles:
 
-| Path | What it is |
+```powershell
+.\.venv\Scripts\python.exe -m hog26.evaluate runs/hog/best.pt Mastermind --games 256
+```
+
+Use `--against` for the opponents, `--level` for the card level and `--seed` for the battles.
+
+## Documentation
+
+| Guide | Contents |
 | --- | --- |
-| `src/hog26/mastermind.py` | Mastermind played in large batches, its memory, the critic, and the pass that learns |
-| `src/hog26/train.py`, `exam.py` | The training, and the exam that keeps the best version |
-| `src/hog26/game.py`, `models.py` | The battles and the players |
-| `src/hog26/network.py` | The GolemSmash family in PyTorch, as opponents |
-| `src/hog26/evaluate.py`, `bot.py` | Tests against strong models, and the TowerBench adapter |
-| `data/` | The deck, and the ladder's twenty decks with how often they are met (from TowerBench) |
+| [Getting started](docs/getting_started.md) | Requirements, simulator, models and `paths.toml` |
+| [Training](docs/training.md) | Rounds, opponents, exams, options and the log |
+| [Results](docs/results.md) | Exams, margins and known limits |
+| [Architecture](docs/architecture.md) | Source map, network, critic and lessons |
 
-## Known limits
+## License
 
-- **Results come from a simulator.** They say nothing about live players.
-- **One deck.** With any other, use the model it starts from.
-
-## Licence and thanks
-
-The code is [AGPL-3.0](LICENSE), like the starting model, Mastermind v1, © Mr-Badass2, whose code
-`src/hog26/mastermind.py` follows; GolemSmash, an opponent, is © willyy5, MIT; the simulator is crforge, Apache 2.0; the decks and the
-evaluation kit are TowerBench's, MIT. [NOTICE](NOTICE) has the details.
+CRAI is an independent offline project under [AGPL-3.0](LICENSE), like Mastermind v1, © Mr-Badass2, whose code
+`src/hog26/mastermind.py` follows. GolemSmash, an opponent, is © willyy5, MIT; crforge is Apache-2.0; the ladder decks and the evaluation kit
+are from [TowerBench](https://ofthevalley.cc/towerbench/), MIT. See [NOTICE](NOTICE).
 
 For research only: it never plays the real game. This content is not affiliated with, endorsed, sponsored, or specifically approved by Supercell.
