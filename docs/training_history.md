@@ -46,7 +46,7 @@ change. Its learning rate then grows over 20 more rounds. Only the result of the
 
 Half of the battles are against the model itself or one of its older versions. In the other half, up to round 493, it met Mastermind v1 and Ss-babaaini in 20% of the battles each, and GolemSmash v3 in 10%. The ladder's twenty decks are on the other side.
 
-Every 80 rounds an exam compares the model with its best version on the same battles. Five of the first six made it the new best; at round 240 it did not improve, and the older version stayed.
+Every 80 rounds an exam compares the model with its best version on the same battles. Five of the first seven made it the new best; at rounds 240 and 560 it did not improve, and the older version stayed.
 
 ## 4. Make the weakest opponent rarer
 
@@ -54,7 +54,7 @@ By round 480 the model won 89.5% against GolemSmash v3 and had little left to le
 
 ## 5. Add a new opponent
 
-CRYPtonite v0.6 came out on 30 December 2026. Version 0.5 leads TowerBench's generalists, and it was trained from zero, so it plays unlike the others. The program can now train against it. Every exam below is from before: the model has not met it yet.
+CRYPtonite v0.6 came out on 30 December 2026. Version 0.5 leads TowerBench's generalists, and it was trained from zero, so it plays unlike the others. The program can now train against it. Every result below is from before: the model has not met it yet.
 
 ## Results and practical play
 
@@ -67,12 +67,13 @@ CRYPtonite v0.6 came out on 30 December 2026. Version 0.5 leads TowerBench's gen
 | 320 | 2,048 | 45.9% | 49.9% | 77.4% | 57.7% | best |
 | 400 | 2,048 | 48.5% | 47.7% | 86.0% | 60.7% | best |
 | **480** | 2,048 | **48.3%** | **49.0%** | **89.5%** | **62.2%** | best |
+| 560 | 1,024 | 48.2% | 42.7% | 86.6% | 59.1% | kept |
 
-Round 240 sat only the first half of the battles, so its numbers do not compare directly with the others. Round 480 beat round 400 by 1.5 ± 2.4 points, less than the margin.
+Rounds 240 and 560 sat only the first half of the battles, so their numbers do not compare directly with the others. Round 480 beat round 400 by 1.5 ± 2.4 points, less than the margin. In the battles they share, round 560 did 2.0 ± 3.3 points worse than round 480.
 
-Compared with the model it starts from, on the same 2,048 battles, round 480:
+Compared with the model it starts from, on the same 2,048 battles, round 480, the best version so far:
 
-| Opponent | Mastermind v1 | Hog 2.6 Specialist | Difference |
+| Opponent | Mastermind v1 | Hog 2.6 Specialist v0.1 | Difference |
 | --- | --- | --- | --- |
 | Mastermind v1 | 30.4% | **48.3%** | +17.9 ± 4.3 |
 | Ss-babaaini | 37.6% | **49.0%** | +11.4 ± 4.4 |

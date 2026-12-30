@@ -21,7 +21,7 @@
 
 ## Pretrained models
 
-The first model, **Hog 2.6 Specialist v0.1**, is being trained and has passed round 500. It will be included here when it wins more than half of its exam battles against each of three strong models.
+The first model, **Hog 2.6 Specialist v0.1**, is still being trained and has passed round 560. It will be included here when the training is finished.
 
 **Hog 2.6 Specialist is a model for one deck. Playing Hog 2.6, it already does better than Mastermind v1, the model it starts from: 62.2% against 40.0% in the same 2,048 battles.**
 

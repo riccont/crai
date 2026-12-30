@@ -10,7 +10,7 @@ CRAI trains a **specialist for one deck, 2.6 Hog Cycle**. The first version, v0.
 | --- | --- | --- |
 | Hog 2.6 Specialist v0.1 | Hog 2.6 Cycle only | In training: best version so far from round 480 |
 
-It is published when it wins more than half of its exam battles against each of Mastermind v1, Ss-babaaini and GolemSmash v3. The [training history](../docs/training_history.md) has every exam.
+It will be published when the training is finished. The [training history](../docs/training_history.md) has every exam.
 
 Its deck is Hog Rider, Hero Musketeer, Evolved Cannon, Fireball, The Log, Evolved Skeletons, Ice Golem, and Ice Spirit. For any other deck, use [Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1), the model it starts from.
 
