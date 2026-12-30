@@ -12,7 +12,7 @@ CRAI has one model of its own: **Hog 2.6 Specialist**. The first version, **v0.1
 | **[Hog 2.6 Specialist v0.1](../checkpoints/2_6hog_expert/hog26-specialist-v0.1.pt)** | Plays Hog 2.6 only | The model of this project |
 | **Ss-babaaini** | Strong with every deck | Opponent |
 | **[GolemSmash v3](https://huggingface.co/willyy5/GolemSmash)** | The weakest of the opponents | Opponent |
-| **[CRYPtonite v0.6](https://huggingface.co/crip-torium/CRYPtonite)** | Trained from zero, unlike the others | New opponent, not met yet |
+| **[CRYPtonite v0.6](https://huggingface.co/crip-torium/CRYPtonite)** | Trained from zero, unlike the others | New opponent, met after v0.1 |
 
 ```mermaid
 flowchart TD
@@ -20,7 +20,7 @@ flowchart TD
     M -.->|Frozen opponent| H
     S[Ss-babaaini] -.->|Frozen opponent| H
     G[GolemSmash v3] -.->|Frozen opponent| H
-    C[CRYPtonite v0.6] -.->|Next opponent| H
+    C[CRYPtonite v0.6] -.->|After v0.1| H
 ```
 
 All battles are played in the crforge simulator at level 16, with Hog 2.6 on one side and the ladder's decks on the other. Margins are at 95%.
@@ -46,7 +46,7 @@ change. Its learning rate then grows over 20 more rounds. Only the result of the
 
 Half of the battles are against the model itself or one of its older versions. In the other half, up to round 493, it met Mastermind v1 and Ss-babaaini in 20% of the battles each, and GolemSmash v3 in 10%. The ladder's twenty decks are on the other side.
 
-Every 80 rounds an exam compares the model with its best version on the same battles. Five of the first seven made it the new best; at rounds 240 and 560 it did not improve, and the older version stayed.
+Every 80 rounds an exam compares the model with its best version on the same battles. Five of the eight made it the new best; at rounds 240, 560 and 640 it did not improve, and the older version stayed.
 
 ## 4. Make the weakest opponent rarer
 
@@ -54,7 +54,7 @@ By round 480 the model won 89.5% against GolemSmash v3 and had little left to le
 
 ## 5. Add a new opponent
 
-CRYPtonite v0.6 came out on 30 December 2026. Version 0.5 leads TowerBench's generalists, and it was trained from zero, so it plays unlike the others. The program can now train against it. Every result below is from before: the model has not met it yet.
+CRYPtonite v0.6 came out on 30 December 2026. Version 0.5 leads TowerBench's generalists, and it was trained from zero, so it plays unlike the others. From round 614 to round 640 the model met it in 12.5% of the battles. v0.1 is from round 480, so it has never met it.
 
 ## Results and practical play
 
@@ -68,8 +68,9 @@ CRYPtonite v0.6 came out on 30 December 2026. Version 0.5 leads TowerBench's gen
 | 400 | 2,048 | 48.5% | 47.7% | 86.0% | 60.7% | best |
 | **480 (v0.1)** | 2,048 | **48.3%** | **49.0%** | **89.5%** | **62.2%** | best |
 | 560 | 1,024 | 48.2% | 42.7% | 86.6% | 59.1% | kept |
+| 640 | 2,048 | 49.7% | 52.5% | 82.8% | 61.6% | kept |
 
-Rounds 240 and 560 sat only the first half of the battles, so their numbers do not compare directly with the others. Round 480 beat round 400 by 1.5 ± 2.4 points, less than the margin. In the battles they share, round 560 did 2.0 ± 3.3 points worse than round 480.
+Rounds 240 and 560 sat only the first half of the battles, so their numbers do not compare directly with the others. Round 480 beat round 400 by 1.5 ± 2.4 points, less than the margin. In the battles they share, round 560 did 2.0 ± 3.3 points worse than round 480. Round 640 did 0.6 ± 2.4 points worse, which is even: it won a little more against the two strongest opponents and less against GolemSmash v3. Training is paused there.
 
 Compared with the model it starts from, on the same 2,048 battles, v0.1:
 
