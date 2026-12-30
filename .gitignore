@@ -15,6 +15,3 @@ __pycache__/
 *.pt
 *.onnx
 *.apk
-
-# The published model, listed in checkpoints/manifest.json
-!/checkpoints/2_6hog_expert/hog26-specialist1.pt

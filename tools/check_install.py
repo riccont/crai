@@ -27,7 +27,7 @@ def main() -> int:
             return 1
         load(file)
         print(f"Loads: {m['path']}")
-    print(f"Ready: {len(models)} model; PyTorch {torch.__version__}; CUDA {torch.cuda.is_available()}")
+    print(f"Ready: {len(models)} published models; PyTorch {torch.__version__}; CUDA {torch.cuda.is_available()}")
     return 0
 
 

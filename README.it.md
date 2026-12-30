@@ -19,7 +19,11 @@
   <a href="docs/architecture.md">Architettura</a>
 </p>
 
-## Modelli inclusi
+> **Stato, 30 dicembre 2026: il modello è in allenamento**
+>
+> Ha superato il round 470 e migliora a quasi ogni esame. Nessun modello è ancora pubblicato: sarà qui quando l'allenamento sarà finito.
+
+## Il modello
 
 **Lo specialista di Hog 2.6 gioca un solo mazzo:** Domatore di cinghiali · Moschettiere (Eroe) · Golem di ghiaccio · Spirito del ghiaccio · Scheletri (Evo) · Cannone (Evo) · Palla di fuoco · Tronco
 
@@ -31,10 +35,10 @@ Entrambi hanno giocato le stesse 2.048 battaglie a livello 16:
 | Mastermind v1 | 30,4% | 37,6% | 52,0% | 40,0% |
 | **CRAI, round 400** | **48,5%** | **47,7%** | **86,0%** | **60,7%** |
 
-Il guadagno totale è di **+20,7 ± 2,5 punti**. L'allenamento continua.
+Il guadagno totale finora è di **+20,7 ± 2,5 punti**.
 
-La [storia dell'allenamento](docs/training_history.md) racconta com'è stato allenato e valutato. Il modello è nella repository: la
-[guida ai modelli](checkpoints/README.md) spiega il file e come provarlo. Le guide sono in inglese.
+La [storia dell'allenamento](docs/training_history.md) contiene tutti gli esami fatti finora, e la [guida ai modelli](checkpoints/README.md)
+spiega come valutare una versione allenata da te. Le guide sono in inglese.
 
 ## Caratteristiche
 
@@ -45,7 +49,7 @@ La [storia dell'allenamento](docs/training_history.md) racconta com'è stato all
 - **Basta una GPU modesta.** 768 battaglie alla volta in 6 GB, in BF16, o FP16 su schede come la T4.
 - **Vede solo ciò che vede un giocatore.** L'elisir e la mano dell'avversario non sono tra i suoi dati.
 
-**1 modello incluso · 1 mazzo · 20 mazzi da affrontare · 19,4 milioni di parametri · 768 battaglie alla volta**
+**1 mazzo · 20 mazzi da affrontare · 19,4 milioni di parametri · 768 battaglie alla volta**
 
 ## Come si allena
 
@@ -96,10 +100,10 @@ Scrivi in `.env` dove si trovano il simulatore e i modelli, poi controlla che ci
 
 Se lo riavvii, riparte dall'ultimo round. La [guida all'allenamento](docs/training.md) spiega le opzioni, il registro e come fermarlo.
 
-Per confrontare il modello incluso con Mastermind nelle stesse battaglie:
+Per confrontare la versione migliore di un allenamento con Mastermind nelle stesse battaglie:
 
 ```powershell
-.\.venv\Scripts\python.exe -m hog26.evaluate checkpoints/2_6hog_expert/hog26-specialist1.pt Mastermind --games 256
+.\.venv\Scripts\python.exe -m hog26.evaluate runs/hog/best.pt Mastermind --games 256
 ```
 
 Usa `--against` per gli avversari, `--level` per il livello delle carte e `--seed` per le battaglie.
@@ -112,7 +116,7 @@ Usa `--against` per gli avversari, `--level` per il livello delle carte e `--see
 | [Storia dell'allenamento](docs/training_history.md) | Da dove è partito, tutti gli esami e i limiti noti |
 | [Allenamento](docs/training.md) | Round, avversari, esami, opzioni e registro |
 | [Architettura](docs/architecture.md) | Mappa del codice, rete, critico e lezioni |
-| [Modelli](checkpoints/README.md) | Il modello incluso, il suo mazzo e come valutarlo |
+| [Modelli](checkpoints/README.md) | A che punto è il modello, il suo mazzo e come valutare una versione |
 | [Controlli](docs/validation.md) | Controlli dell'installazione, test e file della repository |
 
 ## Licenza

@@ -11,7 +11,7 @@ Use these after installing, after changing the simulator or a model, and before 
 .\.venv\Scripts\python.exe tools/check_install.py
 ```
 
-The second checks the paths in `.env` and the model's SHA-256, loads it, and ends with `Ready: 1 model`.
+The second checks the paths in `.env` and any published model, and ends with `Ready`.
 
 ## Tests
 
@@ -38,5 +38,5 @@ Before publishing changes:
 .\.venv\Scripts\python.exe tools/check_release.py
 ```
 
-It checks that the only model is the one in the manifest, and that no local settings or game files are there. It ends with `0 errors`. GitHub runs it
+It checks that there is no model outside the manifest, and that no local settings or game files are there. It ends with `0 errors`. GitHub runs it
 at every push.

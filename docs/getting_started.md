@@ -56,4 +56,4 @@ Relative paths start at the repository root. `.env` stays out of git.
 .\.venv\Scripts\python.exe tools/check_install.py
 ```
 
-It ends with `Ready: 1 model`. The [checks guide](validation.md) has the tests too. Then go on to the [training guide](training.md).
+It ends with `Ready`. The [checks guide](validation.md) has the tests too. Then go on to the [training guide](training.md).

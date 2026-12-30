@@ -43,9 +43,9 @@ change. Its learning rate then grows over 20 more rounds. Only the result of the
 
 Round 240 sat only the first half of the battles, so its numbers do not compare directly with the others.
 
-## 4. The best version: round 400
+## 4. The best version so far: round 400
 
-2,048 battles, the same for both. This version is [included](../checkpoints/README.md).
+2,048 battles, the same for both. It is the best version so far; training goes on, and no model is [published](../checkpoints/README.md) yet.
 
 | Opponent | Mastermind v1 | CRAI | Difference |
 | --- | --- | --- | --- |
