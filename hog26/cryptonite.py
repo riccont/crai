@@ -36,11 +36,14 @@ OPS.update({
     "GatherElements": lambda x, i, axis: torch.gather(x, axis, torch.where(i < 0, i + x.shape[axis], i).long()), "IsNaN": torch.isnan, "OneHot": _one_hot, "Pad": _pad,
     "Part": _part, "ReduceMean": _reduce(lambda x, a, k: torch.mean(x, a, k)), "Pow": torch.pow, "Resize": lambda x, _, scales, **k: F.interpolate(x, scale_factor=tuple(_ints(scales)[2:]), mode="nearest"),
 })
+HEAVY = ("MatMul", "Gemm", "Conv", "Einsum")
+OPS.update({op + " whole": (lambda fn: lambda *x, **at: fn(*x, **at).float())(OPS[op]) for op in HEAVY})
 
 
 class Net(Graph):
     """The graph for batches of one size. It cuts two lists at the longest of the batch, the units and the moments it remembers:
-    here they are always whole, and what is empty is masked anyway."""
+    here they are always whole, and what is empty is masked anyway. It plays in full precision. With ``half`` only the heavy products are shortened: its norms, worked
+    out in small steps, do not fit in FP16."""
 
     def __init__(self, path=FILE):
         g = onnx.load(str(path)).graph
@@ -49,7 +52,7 @@ class Net(Graph):
         super().__init__(g, inputs=INPUTS, outputs=list(OUTPUTS))
         self.nodes = [n for op, ins, outs, at in self.nodes for n in (
             [("Part", ins, [o], {"axis": at["axis"], "k": k}) for k, o in enumerate(outs)] if op == "Split" else
-            [("Identity", ins[:1], outs[:1], {})] if op == "Dropout" else [(op, ins, outs, at)])]
+            [("Identity", ins[:1], outs[:1], {})] if op == "Dropout" else [(op + " whole" if op in HEAVY else op, ins, outs, at)])]
         longest = [k for k, n in enumerate(self.nodes) if n[0] == "ReduceMax" and n[3].get("keepdims") == 0]
         for k, whole in zip(longest, LONGEST, strict=True):
             self.nodes[k] = "Constant", [], self.nodes[k][2], {"value": torch.tensor(whole)}
@@ -74,7 +77,7 @@ class Cryptonite:
 
     name = "CRYPtonite"
 
-    def __init__(self, path=FILE, half: bool = True):
+    def __init__(self, path=FILE, half: bool = False):
         self.path, self.half, self.graphs, self.pool = path, half, {}, None
 
     @torch.no_grad()
