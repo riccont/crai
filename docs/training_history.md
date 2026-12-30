@@ -1,17 +1,29 @@
 # Training history
 
-[English home](../README.md) · [Italiano](../README.it.md) · [Models](../checkpoints/README.md) · [Training commands](training.md)
+[English home](../README.md) · [Models](../checkpoints/README.md) · [Training commands](training.md)
 
-All battles are played in the crforge simulator, with Hog 2.6 on one side and the ladder's decks on the other, at level 16.
-Margins are at 95%.
+CRAI has one model of its own: **Hog 2.6 Specialist**. The first version, **v0.1**, is still being trained. It starts from Mastermind v1, a strong model for every deck, and learns to play one deck better by meeting strong opponents.
+
+## The models
+
+| Model | Character | Role |
+| --- | --- | --- |
+| **[Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1)** | Strong with every deck | Starting point and opponent |
+| **Hog 2.6 Specialist v0.1** | Plays Hog 2.6 only; in training | The model of this project |
+| **Ss-babaaini** | Strong with every deck | Opponent |
+| **[GolemSmash v3](https://huggingface.co/willyy5/GolemSmash)** | The weakest of the opponents | Opponent |
+| **[CRYPtonite v0.6](https://huggingface.co/crip-torium/CRYPtonite)** | Trained from zero, unlike the others | New opponent, not met yet |
 
 ```mermaid
 flowchart TD
-    M[Mastermind v1] -->|weights| H[Hog 2.6 specialist 1]
-    M -.->|opponent| H
-    S[Ss-babaaini] -.->|opponent| H
-    G[GolemSmash v3] -.->|opponent| H
+    M[Mastermind v1] -->|Initialize weights| H[Hog 2.6 Specialist v0.1]
+    M -.->|Frozen opponent| H
+    S[Ss-babaaini] -.->|Frozen opponent| H
+    G[GolemSmash v3] -.->|Frozen opponent| H
+    C[CRYPtonite v0.6] -.->|Next opponent| H
 ```
+
+All battles are played in the crforge simulator at level 16, with Hog 2.6 on one side and the ladder's decks on the other. Margins are at 95%.
 
 ## 1. Choose where to start
 
@@ -30,7 +42,21 @@ Mastermind v1 was the strongest with this deck, although it was never trained fo
 Mastermind's file has no critic, the part that judges how a battle is going. In the first 20 rounds only a new critic learns and the model does not
 change. Its learning rate then grows over 20 more rounds. Only the result of the battle is rewarded: there is no bonus for playing the Hog Rider.
 
-## 3. Every exam so far
+## 3. Meet strong opponents
+
+Half of the battles are against the model itself or one of its older versions. In the other half, up to round 493, it met Mastermind v1 and Ss-babaaini in 20% of the battles each, and GolemSmash v3 in 10%. The ladder's twenty decks are on the other side.
+
+Every 80 rounds an exam compares the model with its best version on the same battles. Five of the first six made it the new best; at round 240 it did not improve, and the older version stayed.
+
+## 4. Make the weakest opponent rarer
+
+By round 480 the model won 89.5% against GolemSmash v3 and had little left to learn from it, while it was still even with the other two. GolemSmash v3 went down to 4% of the battles, and Mastermind v1 and Ss-babaaini up to 23% each.
+
+## 5. Add a new opponent
+
+CRYPtonite v0.6 came out on 30 December 2026. Version 0.5 leads TowerBench's generalists, and it was trained from zero, so it plays unlike the others. The program can now train against it. Every exam below is from before: the model has not met it yet.
+
+## Results and practical play
 
 | Round | Battles | vs Mastermind | vs Ss-babaaini | vs GolemSmash v3 | All | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -44,11 +70,9 @@ change. Its learning rate then grows over 20 more rounds. Only the result of the
 
 Round 240 sat only the first half of the battles, so its numbers do not compare directly with the others. Round 480 beat round 400 by 1.5 ± 2.4 points, less than the margin.
 
-## 4. The best version so far: round 480
+Compared with the model it starts from, on the same 2,048 battles, round 480:
 
-2,048 battles, the same for both. It is the best version so far; training goes on, and no model is [published](../checkpoints/README.md) yet.
-
-| Opponent | Mastermind v1 | CRAI | Difference |
+| Opponent | Mastermind v1 | Hog 2.6 Specialist | Difference |
 | --- | --- | --- | --- |
 | Mastermind v1 | 30.4% | **48.3%** | +17.9 ± 4.3 |
 | Ss-babaaini | 37.6% | **49.0%** | +11.4 ± 4.4 |
@@ -57,13 +81,7 @@ Round 240 sat only the first half of the battles, so its numbers do not compare 
 
 The gain is larger than the margin against every opponent. A good part of it comes from GolemSmash v3, the weakest of the three.
 
-## 5. A new opponent
-
-[CRYPtonite v0.6](https://huggingface.co/crip-torium/CRYPtonite) by crip-torium came out on 30 December 2026. Version 0.5 leads TowerBench's
-generalists, and it was trained from zero, so it plays unlike the others. The program can now train against it. Every exam above is from before:
-the model has not met it yet.
-
-## Known limits
+These results have limits:
 
 - **It is about even, not ahead,** against the two strongest opponents.
 - **It trained against these same opponents.** A model it has never met is not tried yet.

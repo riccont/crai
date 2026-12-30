@@ -1,10 +1,18 @@
-# Getting started
+# Install CRAI
 
-[English home](../README.md) · [Italiano](../README.it.md) · [Training](training.md)
+[Home](../README.md) · [Training](training.md)
+
+This guide installs the project from a fresh checkout. You need to build the simulator and download the models yourself; the repository does not include them or the card tables, which come from the game.
+
+## Give this task to a coding agent
+
+```text
+Install CRAI using docs/getting_started.md. Build crforge and its card tables with Java 21, set up the local Python 3.12 environment with PyTorch for CUDA, and fill .env with the paths of the simulator and of the models. Ask me before downloading any model, and tell me its licence. If something is missing, tell me exactly what you need. Stop when tools/check_install.py prints Ready.
+```
 
 ## Requirements
 
-| What | Notes |
+| Component | Requirement |
 | --- | --- |
 | Python 3.12 | Other versions are not supported |
 | CUDA GPU | 6 GB are enough. BF16 is used where the card has it, FP16 otherwise |
@@ -26,7 +34,9 @@ In crforge's folder, following its own guide:
 
 The card tables come from the game. They stay on your computer and are not in this repository.
 
-## 2. Install
+## 2. Set up Python
+
+Run from the repository root:
 
 ```powershell
 python -m venv .venv
@@ -34,7 +44,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-## 3. Say where things are
+## 3. Fill `.env`
 
 ```powershell
 Copy-Item .env.example .env
@@ -50,7 +60,7 @@ Copy-Item .env.example .env
 
 Relative paths start at the repository root. `.env` stays out of git.
 
-## 4. Check
+## 4. Check the installation
 
 ```powershell
 .\.venv\Scripts\python.exe tools/check_install.py

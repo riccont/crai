@@ -16,30 +16,19 @@
   <a href="docs/training.md">Training</a> ·
   <a href="docs/training_history.md">Training history</a> ·
   <a href="checkpoints/README.md">Models</a> ·
-  <a href="docs/architecture.md">Architecture</a>
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="docs/towerbench_bot.md">TowerBench bot</a>
 </p>
 
-> **Status, 30 December 2026: the model is being trained**
->
-> It has passed round 500 and gets better at almost every exam. No model is published yet: the first will be here when it wins more than half
-> of its exam battles against each of the three opponents below.
+## Pretrained models
 
-## The model
+The first model, **Hog 2.6 Specialist v0.1**, is being trained and has passed round 500. It will be included here when it wins more than half of its exam battles against each of three strong models.
 
-**The Hog 2.6 specialist plays one deck:** Hog Rider · Musketeer (Hero) · Ice Golem · Ice Spirit · Skeletons (Evo) · Cannon (Evo) · Fireball · The Log
+**Hog 2.6 Specialist is a model for one deck. Playing Hog 2.6, it already does better than Mastermind v1, the model it starts from: 62.2% against 40.0% in the same 2,048 battles.**
 
-It starts from [Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1) by Mr-Badass2, which plays every deck, and goes on training it with Hog 2.6
-only. Both played the same 2,048 battles at level 16:
+The [training history](docs/training_history.md) covers how the model is trained and evaluated.
 
-| Playing Hog 2.6 | vs Mastermind | vs Ss-babaaini | vs GolemSmash v3 | All |
-| --- | --- | --- | --- | --- |
-| Mastermind v1 | 30.4% | 37.6% | 52.0% | 40.0% |
-| **CRAI, round 480** | **48.3%** | **49.0%** | **89.5%** | **62.2%** |
-
-The overall gain so far is **+22.2 ± 2.5 points**.
-
-The [training history](docs/training_history.md) has every exam so far, and the [model guide](checkpoints/README.md) explains how to
-evaluate a version you have trained.
+Choose **Hog 2.6 Specialist** for Hog Cycle, or [Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1) for different decks. See the [model guide](checkpoints/README.md) for checkpoint details and evaluation.
 
 ## Features
 
@@ -51,6 +40,8 @@ evaluate a version you have trained.
 - **Only what a player can see.** The other side's elixir and hand are not in the input.
 
 **1 deck · 20 ladder decks to face · 19.4M parameters · 768 battles at a time**
+
+The ladder decks and how often they are met come from [TowerBench](https://ofthevalley.cc/towerbench/).
 
 ## Training flow
 
@@ -107,17 +98,18 @@ To compare the best version of a run with Mastermind on the same battles:
 .\.venv\Scripts\python.exe -m hog26.evaluate runs/hog/best.pt Mastermind --games 256
 ```
 
-Use `--against` for the opponents, `--level` for the card level and `--seed` for the battles.
+Use `--against` for the opponents, `--level` for the card level, and `--seed` for the battles. See [model evaluation](checkpoints/README.md#evaluation--valutazione) for how to read the results. To play a model in TowerBench, use the [TowerBench bot](docs/towerbench_bot.md).
 
 ## Documentation
 
 | Guide | Contents |
 | --- | --- |
 | [Getting started](docs/getting_started.md) | Requirements, simulator, models and `.env` |
-| [Training history](docs/training_history.md) | Where it started, every exam, and known limits |
-| [Training](docs/training.md) | Rounds, opponents, exams, options and the log |
+| [Training history](docs/training_history.md) | The models, every exam, results and known limits |
+| [Training](docs/training.md) | Rounds, opponents, exams, options, and the log |
 | [Architecture](docs/architecture.md) | Source map, network, critic and lessons |
-| [Models](checkpoints/README.md) | Status of the model, its deck, and how to evaluate a version |
+| [Models](checkpoints/README.md) | Model selection, loading, and evaluation |
+| [TowerBench bot](docs/towerbench_bot.md) | The official check and a local evaluation at level 11 |
 | [Checks](docs/validation.md) | Installation checks, tests and repository files |
 
 ## License

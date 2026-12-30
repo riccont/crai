@@ -1,10 +1,10 @@
 # Checks
 
-[English home](../README.md) · [Italiano](../README.it.md) · [Training](training.md)
+[English home](../README.md) · [Training](training.md)
 
 Use these after installing, after changing the simulator or a model, and before a long training.
 
-## Installation and models
+## Python and models
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip check
@@ -21,6 +21,10 @@ The second checks the paths in `.env` and any published model, and ends with `Re
 
 They cover the choice of a move, the arithmetic of PPO and of the exam, the opponents' answers, and that the model answers the same in play and in
 lessons. They play real battles and take a few minutes. Without a CUDA device, those that need one are skipped.
+
+## TowerBench
+
+Run the official check of the [TowerBench bot](towerbench_bot.md) before evaluating a version there. It ends with `Result: PASS`.
 
 ## Training
 

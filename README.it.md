@@ -16,30 +16,19 @@
   <a href="docs/training.md">Allenamento</a> ·
   <a href="docs/training_history.md">Storia</a> ·
   <a href="checkpoints/README.md">Modelli</a> ·
-  <a href="docs/architecture.md">Architettura</a>
+  <a href="docs/architecture.md">Architettura</a> ·
+  <a href="docs/towerbench_bot.md">Bot per TowerBench</a>
 </p>
 
-> **Stato, 30 dicembre 2026: il modello è in allenamento**
->
-> Ha superato il round 500 e migliora a quasi ogni esame. Nessun modello è ancora pubblicato: il primo sarà qui quando vincerà più di metà
-> delle battaglie d'esame contro ognuno dei tre avversari qui sotto.
+## Modelli pronti
 
-## Il modello
+Il primo modello, **Hog 2.6 Specialist v0.1**, è in allenamento e ha superato il round 500. Sarà incluso qui quando vincerà più di metà delle battaglie d'esame contro ognuno dei tre modelli forti.
 
-**Lo specialista di Hog 2.6 gioca un solo mazzo:** Domatore di cinghiali · Moschettiere (Eroe) · Golem di ghiaccio · Spirito del ghiaccio · Scheletri (Evo) · Cannone (Evo) · Palla di fuoco · Tronco
+**Hog 2.6 Specialist è un modello per un solo mazzo. Con Hog 2.6 fa già meglio di Mastermind v1, il modello da cui parte: 62,2% contro 40,0% nelle stesse 2.048 battaglie.**
 
-Parte da [Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1) di Mr-Badass2, che gioca tutti i mazzi, e continua ad allenarlo solo con Hog 2.6.
-Entrambi hanno giocato le stesse 2.048 battaglie a livello 16:
+La [storia dell'allenamento](docs/training_history.md) racconta come viene allenato e valutato.
 
-| Con Hog 2.6 | contro Mastermind | contro Ss-babaaini | contro GolemSmash v3 | Totale |
-| --- | --- | --- | --- | --- |
-| Mastermind v1 | 30,4% | 37,6% | 52,0% | 40,0% |
-| **CRAI, round 480** | **48,3%** | **49,0%** | **89,5%** | **62,2%** |
-
-Il guadagno totale finora è di **+22,2 ± 2,5 punti**.
-
-La [storia dell'allenamento](docs/training_history.md) contiene tutti gli esami fatti finora, e la [guida ai modelli](checkpoints/README.md)
-spiega come valutare una versione allenata da te. Le guide sono in inglese.
+Scegli **Hog 2.6 Specialist** per Hog Cycle, o [Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1) per gli altri mazzi. I dettagli e la valutazione sono nella [guida ai modelli](checkpoints/README.md).
 
 ## Caratteristiche
 
@@ -51,6 +40,8 @@ spiega come valutare una versione allenata da te. Le guide sono in inglese.
 - **Vede solo ciò che vede un giocatore.** L'elisir e la mano dell'avversario non sono tra i suoi dati.
 
 **1 mazzo · 20 mazzi da affrontare · 19,4 milioni di parametri · 768 battaglie alla volta**
+
+I mazzi della ladder e la loro frequenza vengono da [TowerBench](https://ofthevalley.cc/towerbench/).
 
 ## Come si allena
 
@@ -107,17 +98,18 @@ Per confrontare la versione migliore di un allenamento con Mastermind nelle stes
 .\.venv\Scripts\python.exe -m hog26.evaluate runs/hog/best.pt Mastermind --games 256
 ```
 
-Usa `--against` per gli avversari, `--level` per il livello delle carte e `--seed` per le battaglie.
+Usa `--against` per gli avversari, `--level` per il livello delle carte e `--seed` per le battaglie. La [guida ai modelli](checkpoints/README.md#evaluation--valutazione) spiega come leggere i risultati. Per usare un modello in TowerBench c'è il [bot per TowerBench](docs/towerbench_bot.md).
 
 ## Guide
 
 | Guida | Contenuto |
 | --- | --- |
 | [Installazione](docs/getting_started.md) | Requisiti, simulatore, modelli e `.env` |
-| [Storia dell'allenamento](docs/training_history.md) | Da dove è partito, tutti gli esami e i limiti noti |
+| [Storia dell'allenamento](docs/training_history.md) | I modelli, tutti gli esami, i risultati e i limiti noti |
 | [Allenamento](docs/training.md) | Round, avversari, esami, opzioni e registro |
 | [Architettura](docs/architecture.md) | Mappa del codice, rete, critico e lezioni |
-| [Modelli](checkpoints/README.md) | A che punto è il modello, il suo mazzo e come valutare una versione |
+| [Modelli](checkpoints/README.md) | Scelta, caricamento e valutazione dei modelli |
+| [Bot per TowerBench](docs/towerbench_bot.md) | Il controllo ufficiale e una valutazione locale a livello 11 |
 | [Controlli](docs/validation.md) | Controlli dell'installazione, test e file della repository |
 
 ## Licenza

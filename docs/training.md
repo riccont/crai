@@ -1,6 +1,10 @@
-# Training
+# Training and simulation
 
-[English home](../README.md) · [Italiano](../README.it.md) · [Training history](training_history.md)
+[English home](../README.md) · [Installation](getting_started.md) · [Training history](training_history.md)
+
+Run commands from the repository root after the [installation](getting_started.md).
+
+## 1. Start and stop
 
 ```powershell
 .\.venv\Scripts\python.exe -m hog26.train --run runs/hog
@@ -9,7 +13,7 @@
 Started again with the same folder, it goes on from the last round. To end it, make a file named `stop` in that folder: it finishes the round
 and saves first. Remove the file before starting again.
 
-## A round
+## 2. A round
 
 1. **Play.** Two groups of 384 battles go on for 128 decisions each.
 2. **Judge.** A critic says how good each moment was. Only the result of the battle is rewarded: +1 or -1.
@@ -17,7 +21,7 @@ and saves first. Remove the file before starting again.
 
 Mastermind's file has no critic. In the first 20 rounds only the new critic learns; the model's learning rate then grows over 20 more.
 
-## Opponents
+## 3. Opponents
 
 | Opponent | Battles |
 | --- | --- |
@@ -30,7 +34,7 @@ Mastermind's file has no critic. In the first 20 rounds only the new critic lear
 
 They play the ladder's twenty decks: half of the time as often as the ladder meets them, half all alike.
 
-## The exam
+## 4. The exam
 
 Every 80 rounds the model plays 1,024 battles against Mastermind, Ss-babaaini and GolemSmash v3, and 1,024 more if it seems better, or clearly
 worse. The battles are the same for every version.
@@ -43,7 +47,7 @@ It also plays 512 battles against CRYPtonite v0.6. That result is written down a
 | `kept` | Training goes on, and `best.pt` stays as it was |
 | `worse` | Training goes back to `best.pt` and halves the learning rate |
 
-## Options
+## 5. Options
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -57,7 +61,7 @@ It also plays 512 battles against CRYPtonite v0.6. That result is written down a
 With few processor cores, one group of 768 was about 15% faster in our tests, but it needs a larger GPU:
 `--games 768 --groups 1 --watched 128`.
 
-## The run's folder
+## 6. The run's folder
 
 | File | What it is |
 | --- | --- |
