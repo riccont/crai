@@ -2,14 +2,14 @@
 
 [Home](../README.md) · [Models](../checkpoints/README.md) · [Training commands](training.md)
 
-CRAI has one model of its own: **Hog 2.6 Specialist**. The first version, **v0.1**, is still being trained. It starts from Mastermind v1, a strong model for every deck, and learns to play one deck better by meeting strong opponents.
+CRAI has one model of its own: **Hog 2.6 Specialist**. The first version, **v0.1**, is the best one so far, from round 480, and training goes on. It starts from Mastermind v1, a strong model for every deck, and learns to play one deck better by meeting strong opponents.
 
 ## The models
 
 | Model | Character | Role |
 | --- | --- | --- |
 | **[Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1)** | Strong with every deck | Starting point and opponent |
-| **Hog 2.6 Specialist v0.1** | Plays Hog 2.6 only; in training | The model of this project |
+| **[Hog 2.6 Specialist v0.1](../checkpoints/2_6hog_expert/hog26-specialist-v0.1.pt)** | Plays Hog 2.6 only | The model of this project |
 | **Ss-babaaini** | Strong with every deck | Opponent |
 | **[GolemSmash v3](https://huggingface.co/willyy5/GolemSmash)** | The weakest of the opponents | Opponent |
 | **[CRYPtonite v0.6](https://huggingface.co/crip-torium/CRYPtonite)** | Trained from zero, unlike the others | New opponent, not met yet |
@@ -66,12 +66,12 @@ CRYPtonite v0.6 came out on 30 December 2026. Version 0.5 leads TowerBench's gen
 | 240 | 1,024 | 45.9% | 41.7% | 53.2% | 46.9% | kept |
 | 320 | 2,048 | 45.9% | 49.9% | 77.4% | 57.7% | best |
 | 400 | 2,048 | 48.5% | 47.7% | 86.0% | 60.7% | best |
-| **480** | 2,048 | **48.3%** | **49.0%** | **89.5%** | **62.2%** | best |
+| **480 (v0.1)** | 2,048 | **48.3%** | **49.0%** | **89.5%** | **62.2%** | best |
 | 560 | 1,024 | 48.2% | 42.7% | 86.6% | 59.1% | kept |
 
 Rounds 240 and 560 sat only the first half of the battles, so their numbers do not compare directly with the others. Round 480 beat round 400 by 1.5 ± 2.4 points, less than the margin. In the battles they share, round 560 did 2.0 ± 3.3 points worse than round 480.
 
-Compared with the model it starts from, on the same 2,048 battles, round 480, the best version so far:
+Compared with the model it starts from, on the same 2,048 battles, v0.1:
 
 | Opponent | Mastermind v1 | Hog 2.6 Specialist v0.1 | Difference |
 | --- | --- | --- | --- |

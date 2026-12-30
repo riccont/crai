@@ -1,4 +1,11 @@
 {
   "schema": "crai-model-release.v1",
-  "models": []
+  "models": [
+    {
+      "path": "2_6hog_expert/hog26-specialist-v0.1.pt",
+      "round": 480,
+      "sha256": "e6332937b406614069dc32cc91832aa06447d4732bdcab2c7bd1c9a4cac19435",
+      "bytes": 77484367
+    }
+  ]
 }

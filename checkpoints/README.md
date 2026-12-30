@@ -2,15 +2,15 @@
 
 [Home](../README.md) · [Training](../docs/training.md) · [Training history](../docs/training_history.md)
 
-CRAI trains a **specialist for one deck, 2.6 Hog Cycle**. The first version, v0.1, is still being trained and is not in this folder yet.
+CRAI trains a **specialist for one deck, 2.6 Hog Cycle**. The first version, v0.1, is included. It plays with the code and the tables of Mastermind v1, which are downloaded apart: see the [installation guide](../docs/getting_started.md).
 
 ## Checkpoint selection
 
 | Model | Use | File |
 | --- | --- | --- |
-| Hog 2.6 Specialist v0.1 | Hog 2.6 Cycle only | In training: best version so far from round 480 |
+| Hog 2.6 Specialist v0.1 | Hog 2.6 Cycle only | [2_6hog_expert/hog26-specialist-v0.1.pt](2_6hog_expert/hog26-specialist-v0.1.pt) |
 
-It will be published when the training is finished. The [training history](../docs/training_history.md) has every exam.
+It comes from round 480. In its exam of 2,048 battles at level 16 it won 48.3% against Mastermind v1, 49.0% against Ss-babaaini and 89.5% against GolemSmash v3. The [training history](../docs/training_history.md) has every exam.
 
 Its deck is Hog Rider, Hero Musketeer, Evolved Cannon, Fireball, The Log, Evolved Skeletons, Ice Golem, and Ice Spirit. For any other deck, use [Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1), the model it starts from.
 
@@ -18,15 +18,15 @@ Its deck is Hog Rider, Hero Musketeer, Evolved Cannon, Fireball, The Log, Evolve
 
 ```powershell
 .\.venv\Scripts\python.exe tools/check_install.py
-$env:HOG26_MODEL = "runs/hog/best.pt"
+$env:HOG26_MODEL = "checkpoints/2_6hog_expert/hog26-specialist-v0.1.pt"
 ```
 
-`hog26.bot:make` then plays that version, one decision at a time. See the [TowerBench bot](../docs/towerbench_bot.md) for complete commands.
+`hog26.bot:make` then plays it, one decision at a time. See the [TowerBench bot](../docs/towerbench_bot.md) for complete commands.
 
 ## Evaluation
 
 ```powershell
-.\.venv\Scripts\python.exe -m hog26.evaluate runs/hog/best.pt Mastermind --games 256
+.\.venv\Scripts\python.exe -m hog26.evaluate checkpoints/2_6hog_expert/hog26-specialist-v0.1.pt Mastermind --games 256
 ```
 
 Each version plays Hog 2.6 against strong models with the ladder's decks. All versions play the same battles, half from each side.
