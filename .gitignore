@@ -1,11 +1,20 @@
-.venv/
+# Python
 __pycache__/
-*.pyc
-*.log
-*.egg-info/
-/runs/
-/paths.toml
-*.onnx
-*.pt
+*.py[cod]
 .pytest_cache/
-!/checkpoints/*.pt
+.venv/
+/runs/
+*.log
+
+# Local configuration; only the blank template is published
+.env
+.env.*
+!.env.example
+
+# Models and game data
+*.pt
+*.onnx
+*.apk
+
+# The published model, listed in checkpoints/manifest.json
+!/checkpoints/2_6hog_expert/hog26-specialist1.pt

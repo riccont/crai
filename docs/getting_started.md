@@ -1,5 +1,7 @@
 # Getting started
 
+[English home](../README.md) · [Italiano](../README.it.md) · [Training](training.md)
+
 ## Requirements
 
 | What | Notes |
@@ -29,29 +31,29 @@ The card tables come from the game. They stay on your computer and are not in th
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cu128
-.\.venv\Scripts\python.exe -m pip install -e .[dev]
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 ## 3. Say where things are
 
 ```powershell
-Copy-Item paths.example.toml paths.toml
+Copy-Item .env.example .env
 ```
 
 | Key | What it points to |
 | --- | --- |
-| `crforge` | The simulator's source folder, already built |
-| `tables` | The card tables of one game version |
-| `java` | The Java 21 folder |
-| `models` | The folder with `golemsmash_v2.onnx`, `golemsmash_s90.onnx` and `Ss-babaaini.onnx` |
-| `mastermind` | Mastermind's folder, as it is downloaded |
+| `CR_CRFORGE` | The simulator's source folder, already built |
+| `CR_TABLES` | The card tables of one game version |
+| `CR_JAVA` | The Java 21 folder |
+| `CR_MODELS` | The folder with `golemsmash_v2.onnx`, `golemsmash_s90.onnx` and `Ss-babaaini.onnx` |
+| `CR_MASTERMIND` | Mastermind's folder, as it is downloaded |
 
-Relative paths start at the repository root. `paths.toml` stays out of git.
+Relative paths start at the repository root. `.env` stays out of git.
 
 ## 4. Check
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe tools/check_install.py
 ```
 
-The tests play real battles on the GPU and take a few minutes. When they pass, go on to the [training guide](training.md).
+It ends with `Ready: 1 model`. The [checks guide](validation.md) has the tests too. Then go on to the [training guide](training.md).

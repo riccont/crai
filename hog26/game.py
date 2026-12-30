@@ -22,7 +22,7 @@ HOG = {"slug": "hog-rider", "cards": ["Cannon", "Skeletons", "Musketeer", "Fireb
        "slots": ["evo", "evo", "hero"] + ["normal"] * 5, "tower": "King_PrincessTowers"}
 
 
-def pool(path=ROOT / "data/decks.json") -> tuple[list[dict], np.ndarray]:
+def pool(path=ROOT / "hog26/data/decks.json") -> tuple[list[dict], np.ndarray]:
     d = json.loads(Path(path).read_text(encoding="utf-8"))["decks"]
     w = np.array([x["weight"] for x in d])
     return d, w / w.sum()

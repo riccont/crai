@@ -8,10 +8,10 @@ This project is offline research only: it runs in the public crforge simulator (
 
 The model starts from Mastermind v1 by Mr-Badass2 (https://github.com/Mr-Badass2/mastermind-v1, GNU AGPL-3.0-only). Its own file is not included here;
 checkpoints/ holds a model trained from it, under the same licence, and
-src/hog26/mastermind.py uses it and follows parts of its code. That is why this project has the same licence, as does any model trained from it.
+hog26/mastermind.py uses it and follows parts of its code. That is why this project has the same licence, as does any model trained from it.
 
-GolemSmash by willyy5 (https://huggingface.co/willyy5/GolemSmash) is one of the opponents: src/hog26/network.py and game.py rebuild its
-network and its rule for choosing a move. data/decks.json is from TowerBench (https://ofthevalley.cc/towerbench/, MIT). GolemSmash's licence:
+GolemSmash by willyy5 (https://huggingface.co/willyy5/GolemSmash) is one of the opponents: hog26/network.py and game.py rebuild its
+network and its rule for choosing a move. hog26/data/decks.json is from TowerBench (https://ofthevalley.cc/towerbench/, MIT). GolemSmash's licence:
 
 MIT License
 

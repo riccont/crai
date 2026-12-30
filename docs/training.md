@@ -1,5 +1,7 @@
 # Training
 
+[English home](../README.md) · [Italiano](../README.it.md) · [Training history](training_history.md)
+
 ```powershell
 .\.venv\Scripts\python.exe -m hog26.train --run runs/hog
 ```

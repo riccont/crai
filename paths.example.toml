@@ -1,6 +1,0 @@
-# Copy to paths.toml. Relative paths start at this folder.
-crforge = "../crforge"                              # the simulator's source, built with ./gradlew :env:installDist
-tables = "../crforge-cache/tables/17.456.261213"    # its card tables, made with ./gradlew :tables:dataVersionTables
-java = "../jdk-21"                                  # Java 21
-models = "../models"                                # golemsmash_v2.onnx, golemsmash_s90.onnx and, as an opponent, Ss-babaaini.onnx
-mastermind = "../mastermind-v1"                     # https://github.com/Mr-Badass2/mastermind-v1, as it is downloaded

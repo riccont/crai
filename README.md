@@ -1,9 +1,10 @@
 <p align="center">
-  <img src="docs/assets/logo.png" width="240" alt="CRAI logo: golden letters on a blue shield, with a crown and crossed hammers">
+  <img src="docs/assets/crai.png" width="240" alt="CRAI logo: golden letters on a blue shield, with a crown and crossed hammers">
 </p>
 <h1 align="center">CRAI</h1>
 <p align="center"><strong>One deck, played as well as it can be.</strong></p>
 <p align="center">Train a Clash Royale model on Hog 2.6 Cycle, offline, with PPO self-play from a strong starting model.</p>
+<p align="center"><strong>English</strong> · <a href="README.it.md">Italiano</a></p>
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL_3.0-blue.svg" alt="AGPL 3.0"></a>
   <img src="https://img.shields.io/badge/Python-3.12-3776AB.svg" alt="Python 3.12">
@@ -13,30 +14,27 @@
 <p align="center">
   <a href="docs/getting_started.md">Installation</a> ·
   <a href="docs/training.md">Training</a> ·
-  <a href="docs/results.md">Results</a> ·
+  <a href="docs/training_history.md">Training history</a> ·
   <a href="checkpoints/README.md">Models</a> ·
   <a href="docs/architecture.md">Architecture</a>
 </p>
 
-> **Status, 30 December 2026: 461 rounds in, best version from round 400**
->
-> With Hog 2.6 it plays much better than the model it starts from. Training goes on, and the best version so far is
-> [included](checkpoints/README.md).
+## Pretrained models
 
-## The model
+**The Hog 2.6 specialist plays one deck:** Hog Rider · Musketeer (Hero) · Ice Golem · Ice Spirit · Skeletons (Evo) · Cannon (Evo) · Fireball · The Log
 
-**CRAI plays one deck:** Hog Rider · Musketeer (Hero) · Ice Golem · Ice Spirit · Skeletons (Evo) · Cannon (Evo) · Fireball · The Log
-
-It starts from [Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1) by Mr-Badass2, which plays every deck and remembers the last
-minute of the battle, and goes on training it with Hog 2.6 only. Both played the same 2,048 battles at level 16:
+It starts from [Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1) by Mr-Badass2, which plays every deck, and goes on training it with Hog 2.6
+only. Both played the same 2,048 battles at level 16:
 
 | Playing Hog 2.6 | vs Mastermind | vs Ss-babaaini | vs GolemSmash v3 | All |
 | --- | --- | --- | --- | --- |
 | Mastermind v1 | 30.4% | 37.6% | 52.0% | 40.0% |
 | **CRAI, round 400** | **48.5%** | **47.7%** | **86.0%** | **60.7%** |
 
-The overall gain is **+20.7 ± 2.5 points**. See the [results](docs/results.md) for the margins and what is not certain yet, and
-the [model guide](checkpoints/README.md) for the file.
+The overall gain is **+20.7 ± 2.5 points**. Training goes on.
+
+The [training history](docs/training_history.md) covers how the model was trained and evaluated. The model is included in the repository: see the
+[model guide](checkpoints/README.md) for the file and its evaluation.
 
 ## Features
 
@@ -47,7 +45,7 @@ the [model guide](checkpoints/README.md) for the file.
 - **Runs on modest GPUs.** 768 battles at a time in 6 GB, with BF16, or FP16 on cards such as the T4.
 - **Only what a player can see.** The other side's elixir and hand are not in the input.
 
-**1 included model · 1 deck · 20 ladder decks to face · 19.4M parameters · 768 battles at a time**
+**1 included checkpoint · 1 deck · 20 ladder decks to face · 19.4M parameters · 768 battles at a time**
 
 ## Training flow
 
@@ -80,14 +78,14 @@ Run from the repository root:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cu128
-.\.venv\Scripts\python.exe -m pip install -e .[dev]
-Copy-Item paths.example.toml paths.toml
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-Write in `paths.toml` where the simulator and the models are, then check that everything works:
+Write in `.env` where the simulator and the models are, then check that everything is in place:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe tools/check_install.py
 ```
 
 ## Train and evaluate
@@ -101,7 +99,7 @@ Started again, it goes on from the last round. The [training guide](docs/trainin
 To compare the included model with Mastermind on the same battles:
 
 ```powershell
-.\.venv\Scripts\python.exe -m hog26.evaluate checkpoints/hog26-round-00400.pt Mastermind --games 256
+.\.venv\Scripts\python.exe -m hog26.evaluate checkpoints/2_6hog_expert/hog26-specialist1.pt Mastermind --games 256
 ```
 
 Use `--against` for the opponents, `--level` for the card level and `--seed` for the battles.
@@ -110,16 +108,17 @@ Use `--against` for the opponents, `--level` for the card level and `--seed` for
 
 | Guide | Contents |
 | --- | --- |
-| [Getting started](docs/getting_started.md) | Requirements, simulator, models and `paths.toml` |
+| [Getting started](docs/getting_started.md) | Requirements, simulator, models and `.env` |
+| [Training history](docs/training_history.md) | Where it started, every exam, and known limits |
 | [Training](docs/training.md) | Rounds, opponents, exams, options and the log |
-| [Results](docs/results.md) | Exams, margins and known limits |
-| [Models](checkpoints/README.md) | The included model, how to evaluate it, and its file |
 | [Architecture](docs/architecture.md) | Source map, network, critic and lessons |
+| [Models](checkpoints/README.md) | The included model, its deck, and how to evaluate it |
+| [Checks](docs/validation.md) | Installation checks, tests and repository files |
 
 ## License
 
 CRAI is an independent offline project under [AGPL-3.0](LICENSE), like Mastermind v1, © Mr-Badass2, whose code
-`src/hog26/mastermind.py` follows. GolemSmash, an opponent, is © willyy5, MIT; crforge is Apache-2.0; the ladder decks and the evaluation kit
+`hog26/mastermind.py` follows. GolemSmash, an opponent, is © willyy5, MIT; crforge is Apache-2.0; the ladder decks and the evaluation kit
 are from [TowerBench](https://ofthevalley.cc/towerbench/), MIT. See [NOTICE](NOTICE).
 
 For research only: it never plays the real game. This content is not affiliated with, endorsed, sponsored, or specifically approved by Supercell.

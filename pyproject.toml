@@ -1,22 +1,4 @@
-[project]
-name = "hog26-specialist"
-version = "0.3.0"
-description = "A Hog 2.6 Cycle model for Clash Royale, trained 100% offline in the crforge simulator (research only)"
-license = "AGPL-3.0-only"
-requires-python = ">=3.12,<3.13"
-dependencies = ["torch>=2.6", "numpy>=2.0", "onnx>=1.16", "jpype1>=1.5"]
-
-[project.optional-dependencies]
-dev = ["pytest>=8", "onnxruntime>=1.18", "towerbench>=0.2.2"]
-
-[build-system]
-requires = ["setuptools>=70"]
-build-backend = "setuptools.build_meta"
-
-[tool.setuptools.packages.find]
-where = ["src"]
-
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["src"]
+testpaths = ["hog26/tests"]
+pythonpath = ["."]
 addopts = "-p no:faulthandler"    # it takes the Java machine's ordinary signals for crashes

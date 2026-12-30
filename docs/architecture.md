@@ -1,19 +1,22 @@
 # Architecture
 
+[English home](../README.md) · [Italiano](../README.it.md) · [Training](training.md)
+
 ## Source map
 
 | Path | What it is |
 | --- | --- |
-| `src/hog26/train.py` | The training: battles, lessons and saving |
-| `src/hog26/mastermind.py` | Mastermind played in large batches, its memory, the critic, and the pass that learns |
-| `src/hog26/exam.py` | The exam that keeps the best version |
-| `src/hog26/game.py` | The simulator, and the choice of a move for the GolemSmash family |
-| `src/hog26/models.py` | The players: Mastermind, our versions and the opponents |
-| `src/hog26/network.py` | The GolemSmash family in PyTorch |
-| `src/hog26/evaluate.py` | Tests against strong models |
-| `src/hog26/bot.py` | The TowerBench adapter |
-| `data/` | The deck, and the ladder's twenty decks with how often they are met |
-| `tests/` | The rules, the opponents' answers, and the same answers in play and in lessons |
+| `hog26/train.py` | The training: battles, lessons and saving |
+| `hog26/mastermind.py` | Mastermind played in large batches, its memory, the critic, and the pass that learns |
+| `hog26/exam.py` | The exam that keeps the best version |
+| `hog26/game.py` | The simulator, and the choice of a move for the GolemSmash family |
+| `hog26/models.py` | The players: Mastermind, our versions and the opponents |
+| `hog26/network.py` | The GolemSmash family in PyTorch |
+| `hog26/evaluate.py` | Tests against strong models |
+| `hog26/bot.py` | The TowerBench adapter |
+| `hog26/data/` | The deck, and the ladder's twenty decks with how often they are met |
+| `hog26/tests/` | The rules, the opponents' answers, and the same answers in play and in lessons |
+| `tools/` | Checks of the installation and of the repository, and the export of a model |
 
 ## The network
 

@@ -1,4 +1,4 @@
-"""The model as a TowerBench bot: ``towerbench eval --bot hog26.bot:make --deck data/hog26.json``. A version of ours is saved in
+"""The model as a TowerBench bot: ``towerbench eval --bot hog26.bot:make --deck hog26/data/hog26.json``. A version of ours is saved in
 the form of Mastermind's file, so Mastermind's own bot plays it. The version is in the variable HOG26_MODEL; without it, Mastermind plays."""
 from __future__ import annotations
 
