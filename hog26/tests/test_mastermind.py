@@ -22,7 +22,7 @@ def net():
 
 def battles(n=20, seed=0):
     decks, _ = pool()
-    v, theirs, ours = simulator(n, 4), [decks[i % 20] for i in range(n)], [HOG if i % 2 else decks[(3 * i + 5) % 20] for i in range(n)]
+    v, theirs, ours = simulator(n, 4), [decks[i % len(decks)] for i in range(n)], [HOG if i % 2 else decks[(3 * i + 5) % len(decks)] for i in range(n)]
     start(v, ours, theirs, np.arange(n) + 100 * seed)
     return v, ours, theirs
 

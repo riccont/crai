@@ -16,7 +16,7 @@ The simulator plays the battles, the model looks at them and chooses the moves, 
 | [hog26/network.py](../hog26/network.py) | The GolemSmash family in PyTorch |
 | [hog26/evaluate.py](../hog26/evaluate.py) | Tests against strong models |
 | [hog26/bot.py](../hog26/bot.py) | The TowerBench adapter |
-| [hog26/data/](../hog26/data/) | The deck, and the ladder's twenty decks with how often they are met |
+| [hog26/data/](../hog26/data/) | The deck, and the ladder's 45 decks with how often they are met |
 | [hog26/tests/](../hog26/tests/) | The rules, the opponents' answers, and the same answers in play and in lessons |
 | [tools/](../tools/) | Checks of the installation and of the repository, and the export of a model |
 

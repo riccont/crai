@@ -4,7 +4,7 @@ import torch
 
 from hog26.game import ABILITY, HOG, open_masks, pool
 from hog26.mastermind import cold, cost, draw, widths
-from hog26.exam import compare, verdict
+from hog26.exam import Exam, compare, verdict
 from hog26.train import advantages, apart, parcels
 
 
@@ -74,7 +74,23 @@ def test_the_exam_tells_better_from_worse_and_from_luck():
     assert compare([1., np.nan, 0.], [1., 1., 1.])[0] == .5
 
 
+def test_other_decks_make_the_best_version_sit_its_papers_again(tmp_path):
+    decks, w = pool()
+    book = lambda d, p: Exam(tmp_path, [], d, p, 4, 1, 16).book
+    e = Exam(tmp_path, [], decks, w, 4, 1, 16)
+    e.book["best"] = {"round": 480, "papers": {"1": [1., 0.]}}
+    e.write()
+    assert book(decks, w)["best"] == {"round": 480, "papers": {"1": [1., 0.]}}
+    assert book(decks[:20], w[:20] / w[:20].sum())["best"] == {"round": 480, "papers": {}}
+
+
+def test_every_deck_is_whole():
+    decks, _ = pool()
+    assert len({d["slug"] for d in decks}) == len(decks)
+    assert all(len(set(d["cards"])) == len(d["slots"]) == 8 and set(d["slots"]) <= {"normal", "evo", "hero"} for d in decks)
+
+
 def test_the_deck_is_the_one_of_the_ranking():
     decks, w = pool()
-    same = next(d for d in decks if d["slug"] == "hog-rider")
+    same = next(d for d in decks if d["slug"] == HOG["slug"])
     assert sorted(zip(same["cards"], same["slots"])) == sorted(zip(HOG["cards"], HOG["slots"])) and np.isclose(w.sum(), 1)

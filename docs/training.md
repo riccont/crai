@@ -32,14 +32,14 @@ Mastermind's file has no critic. In the first 20 rounds only the new critic lear
 | One of its last ten saved versions | 10% |
 | GolemSmash v3 | 4% |
 
-They play the ladder's twenty decks: half of the time as often as the ladder meets them, half all alike.
+They play the ladder's 45 decks: half of the time as often as the ladder meets them, half all alike.
 
 ## 4. The exam
 
-Every 80 rounds the model plays 1,024 battles against Mastermind, Ss-babaaini and GolemSmash v3, and 1,024 more if it seems better, or clearly
+Every 80 rounds the model plays 768 battles against Mastermind, Ss-babaaini and CRYPtonite v0.6, and 768 more if it seems better, or clearly
 worse. The battles are the same for every version.
 
-A new best version also plays 256 battles against CRYPtonite v0.6. That result is written down apart and does not count for the verdict.
+If the decks or the opponents change, the best version sits its battles again before the next verdict.
 
 | Verdict | What happens |
 | --- | --- |

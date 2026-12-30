@@ -44,7 +44,7 @@ change. Its learning rate then grows over 20 more rounds. Only the result of the
 
 ## 3. Meet strong opponents
 
-Half of the battles are against the model itself or one of its older versions. In the other half, up to round 493, it met Mastermind v1 and Ss-babaaini in 20% of the battles each, and GolemSmash v3 in 10%. The ladder's twenty decks are on the other side.
+Half of the battles are against the model itself or one of its older versions. In the other half, up to round 493, it met Mastermind v1 and Ss-babaaini in 20% of the battles each, and GolemSmash v3 in 10%. The ladder's twenty decks of that time are on the other side.
 
 Every 80 rounds an exam compares the model with its best version on the same battles. Five of the eight made it the new best; at rounds 240, 560 and 640 it did not improve, and the older version stayed.
 
@@ -55,6 +55,20 @@ By round 480 the model won 89.5% against GolemSmash v3 and had little left to le
 ## 5. Add a new opponent
 
 CRYPtonite v0.6 came out on 30 December 2026. Version 0.5 leads TowerBench's generalists, and it was trained from zero, so it plays unlike the others. From round 614 to round 640 the model met it in 12.5% of the battles. v0.1 is from round 480, so it has never met it.
+
+## 6. More decks to face
+
+On 30 December 2026 TowerBench went from 20 to 45 decks. The next training uses all 45. Every result in the next section is with the older 20, so the first exam with the new decks starts by examining v0.1 again. In that exam CRYPtonite v0.6 takes the place of GolemSmash v3, the weakest of the three.
+
+Before going on, CRYPtonite v0.5 was tried as another place to start. Both models played Hog 2.6 in the same 192 battles against each opponent, with the new decks:
+
+| Opponent | Hog 2.6 Specialist v0.1 | CRYPtonite v0.5 |
+| --- | --- | --- |
+| Mastermind v1 | **52.6%** | 45.8% |
+| Ss-babaaini | **51.6%** | 45.3% |
+| CRYPtonite v0.6 | **44.8%** | 31.8% |
+
+CRYPtonite v0.5 was not trained for this deck, but v0.1 was ahead against all three, so the training goes on from our own model.
 
 ## Results and practical play
 

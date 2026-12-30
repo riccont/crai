@@ -306,7 +306,7 @@ def main() -> None:
     p.add_argument("--save", type=int, default=20), p.add_argument("--warm", type=int, default=20, help="rounds in which only the critic learns: it has to know this deck to judge")
     p.add_argument("--memory", type=float, default=.86, help="how much of the GPU's memory to use at most")
     p.add_argument("--stay", type=float, default=.02, help="how much it costs to go away from the original Mastermind"), p.add_argument("--watched", type=int, default=64, help="battles of a group that the original looks at")
-    p.add_argument("--exam", type=int, default=80, help="rounds between two exams"), p.add_argument("--battles", type=int, default=1024, help="battles of an exam"), p.add_argument("--past", type=int, default=10, help="rounds an older version stays as a rival")
+    p.add_argument("--exam", type=int, default=80, help="rounds between two exams"), p.add_argument("--battles", type=int, default=768, help="battles of an exam"), p.add_argument("--past", type=int, default=10, help="rounds an older version stays as a rival")
     args = p.parse_args()
     torch.cuda.set_per_process_memory_fraction(args.memory)      # past the GPU's own memory everything goes on, many times slower
     run = Path(args.run)
@@ -323,7 +323,7 @@ def main() -> None:
     players = family()[1]
     past = Mastermind(name="Past")
     rivals, shares = [Mastermind(net, "Self"), past, Mastermind(), players["Ss"], players["v3"], Cryptonite()], [.335, .1, .2, .2, .04, .125]
-    exam = Exam(run, rivals[2:5], decks, weights, args.battles, args.threads, args.level, apart=rivals[5])
+    exam = Exam(run, [rivals[2], rivals[3], rivals[5]], decks, weights, args.battles, args.threads, args.level)
     how = dict(gate=1., card=args.temperature, tile=args.temperature, top=1.)
     groups = [Battles(args.games, net, critic, how, rivals, shares, decks, weights, 1000 * (g + 1) + done, args.threads, args.level, args.watched) for g in range(args.groups)]
     rng, recent, disk, kept = np.random.default_rng(done), [], ThreadPoolExecutor(1), None

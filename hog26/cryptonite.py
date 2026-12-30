@@ -7,12 +7,12 @@ import onnx
 import torch
 import torch.nn.functional as F
 
-from .mastermind import HALF
 from .network import OPS, Graph, _ints, _reduce, run
 from .paths import PATHS
 
 FILE = PATHS["models"] / "CRYPtonite-v0.6.onnx"
 INPUTS, OUTPUTS = ("observations", "masks", "memory", "last_action"), ("first_logp", "tile_logp", "memory_out")
+HALF = torch.float16                                       # BF16 is too coarse for how sharply it chooses
 SEEN, MEMORY, TILES, BATCH, LONGEST = 224 + 64 * 34, 2902, 576, 256, (64, 192)      # it reads the first 64 units
 
 

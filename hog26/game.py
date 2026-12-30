@@ -18,7 +18,7 @@ from crforge_env.vector import LadderConfig, SideSetup, VectorBattle  # noqa: E4
 
 SLOTS, TILES = {"normal": 0, "evo": 1, "hero": 2}, 576
 ABILITY = 1 + 4 * TILES
-HOG = {"slug": "hog-rider", "cards": ["Cannon", "Skeletons", "Musketeer", "Fireball", "HogRider", "IceGolemite", "IceSpirits", "Log"],
+HOG = {"slug": "hog-26", "cards": ["Cannon", "Skeletons", "Musketeer", "Fireball", "HogRider", "IceGolemite", "IceSpirits", "Log"],
        "slots": ["evo", "evo", "hero"] + ["normal"] * 5, "tower": "King_PrincessTowers"}
 
 
