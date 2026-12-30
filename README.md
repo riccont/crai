@@ -19,6 +19,11 @@
   <a href="docs/towerbench_bot.md">TowerBench bot</a>
 </p>
 
+<p align="center">
+  <img src="docs/assets/battle-montage.gif" width="960" alt="12 battles won by Hog 2.6 Specialist v0.1 in a six-column, two-row montage at 12 times speed">
+</p>
+<p align="center"><sub>Hog 2.6 Specialist v0.1 in the real game, at 12 times speed: the 12 best of 18 battles in a row, of which it won 15. Player names are blurred.</sub></p>
+
 ## Pretrained models
 
 The first model, [**Hog 2.6 Specialist v0.1**](checkpoints/2_6hog_expert/hog26-specialist-v0.1.pt), is the best version of the training so far, from round 480. Training goes on, and a better version will follow.
