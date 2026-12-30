@@ -20,13 +20,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/battle-montage.gif" width="960" alt="12 battles won by Hog 2.6 Specialist v0.1 in a six-column, two-row montage at 12 times speed">
+  <img src="docs/assets/battle-montage.gif" width="960" alt="18 battle clips in a six-column, three-row montage at 12 times speed">
 </p>
-<p align="center"><sub>Hog 2.6 Specialist v0.1 in the real game, at 12 times speed: the 12 best of 18 battles in a row, of which it won 15. Player names are blurred.</sub></p>
 
 ## Pretrained models
 
-The first model, [**Hog 2.6 Specialist v0.1**](checkpoints/2_6hog_expert/hog26-specialist-v0.1.pt), is the best version of the training so far, from round 480. Training goes on, and a better version will follow.
+The first model, [**Hog 2.6 Specialist v0.1**](checkpoints/2_6hog_expert/hog26-specialist-v0.1.pt), is the best version of the training so far, from round 480 of 640. Training is paused for now.
 
 **Hog 2.6 Specialist is a model for one deck. Playing Hog 2.6, it does better than Mastermind v1, the model it starts from: 62.2% against 40.0% in the same 2,048 battles.** It is about even with the two strongest opponents, not ahead of them yet.
 
@@ -123,4 +122,4 @@ CRAI is an independent offline project under [AGPL-3.0](LICENSE), like Mastermin
 `hog26/mastermind.py` follows. GolemSmash, an opponent, is © willyy5, MIT; crforge is Apache-2.0; the ladder decks and the evaluation kit
 are from [TowerBench](https://ofthevalley.cc/towerbench/), MIT. See [NOTICE](NOTICE).
 
-For research only: it never plays the real game. This content is not affiliated with, endorsed, sponsored, or specifically approved by Supercell.
+For research only: training and exams run offline, in the simulator. This content is not affiliated with, endorsed, sponsored, or specifically approved by Supercell.
