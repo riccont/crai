@@ -1,6 +1,6 @@
 # Training and simulation
 
-[English home](../README.md) · [Installation](getting_started.md) · [Training history](training_history.md)
+[Home](../README.md) · [Installation](getting_started.md) · [Training history](training_history.md)
 
 Run commands from the repository root after the [installation](getting_started.md).
 

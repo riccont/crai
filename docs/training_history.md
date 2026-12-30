@@ -1,6 +1,6 @@
 # Training history
 
-[English home](../README.md) · [Models](../checkpoints/README.md) · [Training commands](training.md)
+[Home](../README.md) · [Models](../checkpoints/README.md) · [Training commands](training.md)
 
 CRAI has one model of its own: **Hog 2.6 Specialist**. The first version, **v0.1**, is still being trained. It starts from Mastermind v1, a strong model for every deck, and learns to play one deck better by meeting strong opponents.
 

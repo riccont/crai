@@ -4,7 +4,6 @@
 <h1 align="center">CRAI</h1>
 <p align="center"><strong>One deck, played as well as it can be.</strong></p>
 <p align="center">Train a Clash Royale model on Hog 2.6 Cycle, offline, with PPO self-play from a strong starting model.</p>
-<p align="center"><strong>English</strong> · <a href="README.it.md">Italiano</a></p>
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL_3.0-blue.svg" alt="AGPL 3.0"></a>
   <img src="https://img.shields.io/badge/Python-3.12-3776AB.svg" alt="Python 3.12">
@@ -41,7 +40,7 @@ Choose **Hog 2.6 Specialist** for Hog Cycle, or [Mastermind v1](https://github.c
 
 **1 deck · 20 ladder decks to face · 19.4M parameters · 768 battles at a time**
 
-The ladder decks and how often they are met come from [TowerBench](https://ofthevalley.cc/towerbench/).
+See the [deck data](hog26/data/README.md) for the decks and how often they are met.
 
 ## Training flow
 
@@ -98,7 +97,7 @@ To compare the best version of a run with Mastermind on the same battles:
 .\.venv\Scripts\python.exe -m hog26.evaluate runs/hog/best.pt Mastermind --games 256
 ```
 
-Use `--against` for the opponents, `--level` for the card level, and `--seed` for the battles. See [model evaluation](checkpoints/README.md#evaluation--valutazione) for how to read the results. To play a model in TowerBench, use the [TowerBench bot](docs/towerbench_bot.md).
+Use `--against` for the opponents, `--level` for the card level, and `--seed` for the battles. See [model evaluation](checkpoints/README.md#evaluation) for how to read the results. To play a model in TowerBench, use the [TowerBench bot](docs/towerbench_bot.md).
 
 ## Documentation
 
@@ -109,6 +108,7 @@ Use `--against` for the opponents, `--level` for the card level, and `--seed` fo
 | [Training](docs/training.md) | Rounds, opponents, exams, options, and the log |
 | [Architecture](docs/architecture.md) | Source map, network, critic and lessons |
 | [Models](checkpoints/README.md) | Model selection, loading, and evaluation |
+| [Deck data](hog26/data/README.md) | The specialist's deck, the ladder decks, and their source |
 | [TowerBench bot](docs/towerbench_bot.md) | The official check and a local evaluation at level 11 |
 | [Checks](docs/validation.md) | Installation checks, tests and repository files |
 

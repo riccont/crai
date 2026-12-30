@@ -1,6 +1,6 @@
 # TowerBench bot
 
-[English home](../README.md) · [Models](../checkpoints/README.md)
+[Home](../README.md) · [Models](../checkpoints/README.md)
 
 [TowerBench](https://ofthevalley.cc/towerbench/) is a public ranking on the same simulator, with cards and towers at level 11. [hog26/bot.py](../hog26/bot.py) plays a saved version there, through Mastermind's own bot. Everything below runs on your computer: no model is sent anywhere.
 

@@ -1,6 +1,6 @@
 # Checks
 
-[English home](../README.md) · [Training](training.md)
+[Home](../README.md) · [Training](training.md)
 
 Use these after installing, after changing the simulator or a model, and before a long training.
 

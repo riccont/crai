@@ -1,6 +1,6 @@
 # Architecture
 
-[English home](../README.md)
+[Home](../README.md)
 
 The simulator plays the battles, the model looks at them and chooses the moves, and the trainer turns the results into lessons. Everything runs on one computer, with the simulator built by the user.
 
