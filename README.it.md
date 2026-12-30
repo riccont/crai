@@ -21,7 +21,8 @@
 
 > **Stato, 30 dicembre 2026: il modello è in allenamento**
 >
-> Ha superato il round 470 e migliora a quasi ogni esame. Nessun modello è ancora pubblicato: sarà qui quando l'allenamento sarà finito.
+> Ha superato il round 500 e migliora a quasi ogni esame. Nessun modello è ancora pubblicato: il primo sarà qui quando vincerà più di metà
+> delle battaglie d'esame contro ognuno dei tre avversari qui sotto.
 
 ## Il modello
 
@@ -33,9 +34,9 @@ Entrambi hanno giocato le stesse 2.048 battaglie a livello 16:
 | Con Hog 2.6 | contro Mastermind | contro Ss-babaaini | contro GolemSmash v3 | Totale |
 | --- | --- | --- | --- | --- |
 | Mastermind v1 | 30,4% | 37,6% | 52,0% | 40,0% |
-| **CRAI, round 400** | **48,5%** | **47,7%** | **86,0%** | **60,7%** |
+| **CRAI, round 480** | **48,3%** | **49,0%** | **89,5%** | **62,2%** |
 
-Il guadagno totale finora è di **+20,7 ± 2,5 punti**.
+Il guadagno totale finora è di **+22,2 ± 2,5 punti**.
 
 La [storia dell'allenamento](docs/training_history.md) contiene tutti gli esami fatti finora, e la [guida ai modelli](checkpoints/README.md)
 spiega come valutare una versione allenata da te. Le guide sono in inglese.
@@ -43,7 +44,7 @@ spiega come valutare una versione allenata da te. Le guide sono in inglese.
 ## Caratteristiche
 
 - **Allenamento specializzato.** Una parte gioca sempre Hog 2.6, l'altra i venti mazzi della ladder.
-- **Avversari forti.** Il modello stesso, le sue versioni vecchie, Mastermind, Ss-babaaini e GolemSmash v3.
+- **Avversari forti.** Il modello stesso, le sue versioni vecchie, CRYPtonite, Mastermind, Ss-babaaini e GolemSmash v3.
 - **Memoria anche mentre impara.** Le lezioni prendono pezzi interi di battaglia, con la memoria che aveva in gioco.
 - **Un esame ogni 80 round.** Le stesse battaglie per ogni versione. La migliore viene tenuta, una molto peggiore viene annullata.
 - **Basta una GPU modesta.** 768 battaglie alla volta in 6 GB, in BF16, o FP16 su schede come la T4.

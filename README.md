@@ -21,7 +21,8 @@
 
 > **Status, 30 December 2026: the model is being trained**
 >
-> It has passed round 470 and gets better at almost every exam. No model is published yet: it will be here when the training is finished.
+> It has passed round 500 and gets better at almost every exam. No model is published yet: the first will be here when it wins more than half
+> of its exam battles against each of the three opponents below.
 
 ## The model
 
@@ -33,9 +34,9 @@ only. Both played the same 2,048 battles at level 16:
 | Playing Hog 2.6 | vs Mastermind | vs Ss-babaaini | vs GolemSmash v3 | All |
 | --- | --- | --- | --- | --- |
 | Mastermind v1 | 30.4% | 37.6% | 52.0% | 40.0% |
-| **CRAI, round 400** | **48.5%** | **47.7%** | **86.0%** | **60.7%** |
+| **CRAI, round 480** | **48.3%** | **49.0%** | **89.5%** | **62.2%** |
 
-The overall gain so far is **+20.7 ± 2.5 points**.
+The overall gain so far is **+22.2 ± 2.5 points**.
 
 The [training history](docs/training_history.md) has every exam so far, and the [model guide](checkpoints/README.md) explains how to
 evaluate a version you have trained.
@@ -43,7 +44,7 @@ evaluate a version you have trained.
 ## Features
 
 - **Specialised training.** One side always plays Hog 2.6; the other plays the ladder's twenty decks.
-- **Strong opponents.** The model itself, its older versions, Mastermind, Ss-babaaini and GolemSmash v3.
+- **Strong opponents.** The model itself, its older versions, CRYPtonite, Mastermind, Ss-babaaini and GolemSmash v3.
 - **Memory while learning.** Lessons take whole stretches of battles, with the memory as it was in play.
 - **An exam every 80 rounds.** The same battles for every version. The best one is kept, and a clearly worse one is undone.
 - **Runs on modest GPUs.** 768 battles at a time in 6 GB, with BF16, or FP16 on cards such as the T4.

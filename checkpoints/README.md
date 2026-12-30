@@ -2,14 +2,14 @@
 
 [English home](../README.md) · [Italiano](../README.it.md) · [Training](../docs/training.md) · [Training history](../docs/training_history.md)
 
-**No model is published yet: the Hog 2.6 specialist is still being trained.** It will be here when the training is finished. Until then, you can
+**No model is published yet: the Hog 2.6 specialist is still being trained.** The first one comes when it beats all three exam opponents. Until then, you can
 train your own with the [training guide](../docs/training.md).
 
 ## Checkpoint selection
 
 | Model | Use | Status |
 | --- | --- | --- |
-| Hog 2.6 specialist 1 | Hog 2.6 Cycle only | In training; best version so far from round 400 |
+| Hog 2.6 specialist 1 | Hog 2.6 Cycle only | In training; best version so far from round 480 |
 
 **Its deck:** Hog Rider, Musketeer (Hero), Cannon (Evo), Skeletons (Evo), Ice Golem, Ice Spirit, Fireball, The Log. With any other deck, use
 [Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1), the model it starts from.
@@ -26,7 +26,7 @@ It plays Hog 2.6 against strong models with the ladder's decks, and then Masterm
 
 | Option | What it sets |
 | --- | --- |
-| `--against` | The opponents: `Mastermind`, `Ss`, `v3` |
+| `--against` | The opponents: `Mastermind`, `Ss`, `v3`, `CRYPtonite` |
 | `--games` | Battles against each one |
 | `--level` | Level of cards and towers |
 | `--seed` | Which battles |

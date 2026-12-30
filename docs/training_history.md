@@ -39,22 +39,29 @@ change. Its learning rate then grows over 20 more rounds. Only the result of the
 | 160 | 2,048 | 41.8% | 43.7% | 62.1% | 49.2% | best |
 | 240 | 1,024 | 45.9% | 41.7% | 53.2% | 46.9% | kept |
 | 320 | 2,048 | 45.9% | 49.9% | 77.4% | 57.7% | best |
-| **400** | 2,048 | **48.5%** | **47.7%** | **86.0%** | **60.7%** | best |
+| 400 | 2,048 | 48.5% | 47.7% | 86.0% | 60.7% | best |
+| **480** | 2,048 | **48.3%** | **49.0%** | **89.5%** | **62.2%** | best |
 
-Round 240 sat only the first half of the battles, so its numbers do not compare directly with the others.
+Round 240 sat only the first half of the battles, so its numbers do not compare directly with the others. Round 480 beat round 400 by 1.5 ± 2.4 points, less than the margin.
 
-## 4. The best version so far: round 400
+## 4. The best version so far: round 480
 
 2,048 battles, the same for both. It is the best version so far; training goes on, and no model is [published](../checkpoints/README.md) yet.
 
 | Opponent | Mastermind v1 | CRAI | Difference |
 | --- | --- | --- | --- |
-| Mastermind v1 | 30.4% | **48.5%** | +18.1 ± 4.2 |
-| Ss-babaaini | 37.6% | **47.7%** | +10.1 ± 4.3 |
-| GolemSmash v3 | 52.0% | **86.0%** | +34.0 ± 4.2 |
-| **All** | 40.0% | **60.7%** | **+20.7 ± 2.5** |
+| Mastermind v1 | 30.4% | **48.3%** | +17.9 ± 4.3 |
+| Ss-babaaini | 37.6% | **49.0%** | +11.4 ± 4.4 |
+| GolemSmash v3 | 52.0% | **89.5%** | +37.5 ± 4.0 |
+| **All** | 40.0% | **62.2%** | **+22.2 ± 2.5** |
 
 The gain is larger than the margin against every opponent. A good part of it comes from GolemSmash v3, the weakest of the three.
+
+## 5. A new opponent
+
+[CRYPtonite v0.6](https://huggingface.co/crip-torium/CRYPtonite) by crip-torium came out on 30 December 2026. Version 0.5 leads TowerBench's
+generalists, and it was trained from zero, so it plays unlike the others. The program can now train against it. Every exam above is from before:
+the model has not met it yet.
 
 ## Known limits
 
