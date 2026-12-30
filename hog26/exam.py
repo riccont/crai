@@ -28,15 +28,17 @@ def verdict(gain: float, margin: float) -> str:
 class Exam:
     """Two papers of ``count`` battles each. The second is for a version that seems better than the best, or clearly worse."""
 
-    def __init__(self, run: Path, rivals: list, decks: list[dict], weights: np.ndarray, count: int, threads: int, level: int):
+    def __init__(self, run: Path, rivals: list, decks: list[dict], weights: np.ndarray, count: int, threads: int, level: int, apart=None):
         self.run, self.rivals, self.decks, self.weights, self.count, self.threads, self.level = run, rivals, decks, weights, count, threads, level
+        self.apart = apart                                  # a rival whose result is written down but does not count: the old papers do not have it
         self.best, self.file, self.net = run / "best.pt", run / "exams.json", None
         self.book = json.loads(self.file.read_text()) if self.file.exists() else {"best": {"round": 0, "papers": {}}, "start": {}, "history": []}
 
-    def paper(self, net, number: int) -> list[float]:
-        who = np.arange(self.count) // 2 % len(self.rivals)                       # in pairs, one battle from each side
-        theirs = [self.decks[k] for k in np.repeat(np.random.default_rng(7000 + number).choice(len(self.decks), (self.count + 1) // 2, p=self.weights), 2)[:self.count]]
-        return matches(Mastermind(net), self.rivals, [HOG] * self.count, theirs, 7000 + number, self.threads, self.level, who=who).tolist()
+    def paper(self, net, number: int, rivals: list | None = None, count: int | None = None) -> list[float]:
+        rivals, count = rivals or self.rivals, count or self.count
+        who = np.arange(count) // 2 % len(rivals)                       # in pairs, one battle from each side
+        theirs = [self.decks[k] for k in np.repeat(np.random.default_rng(7000 + number).choice(len(self.decks), (count + 1) // 2, p=self.weights), 2)[:count]]
+        return matches(Mastermind(net), rivals, [HOG] * count, theirs, 7000 + number, self.threads, self.level, who=who).tolist()
 
     def of_best(self, number: int) -> list[float]:
         """The best version's paper; it sits it only when it is needed."""
@@ -72,6 +74,9 @@ class Exam:
         r, k = np.array(mine), np.arange(len(mine)) % self.count // 2 % len(self.rivals)
         line = dict(round=done, battles=len(mine), won=round(100 * float(np.nanmean(r)), 1), against={p.name: round(100 * float(np.nanmean(r[k == j])), 1) for j, p in enumerate(self.rivals)},
                     than_best=[round(100 * gain, 1), round(100 * margin, 1)], verdict=says, minutes=round((time.time() - t) / 60, 1))
+        if self.apart:
+            r = self.paper(net, 3, [self.apart], self.count // 2)
+            line["apart"] = {self.apart.name: round(100 * float(np.nanmean(r)), 1)}
         self.book["history"].append(line)
         self.write()
         print("exam", json.dumps(line), flush=True)

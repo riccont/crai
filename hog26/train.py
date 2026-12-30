@@ -12,6 +12,7 @@ import numpy as np
 import torch
 from torch.utils._pytree import tree_map_only
 
+from .cryptonite import Cryptonite
 from .exam import Exam
 from .game import HOG, pool, result, simulator, start
 from .mastermind import ABILITY, HALF, TILES, WIDTHS, Critic, Seats, cold, compiled, cost, in_line, lesson_part, load, rope, save, tile_part, up, widths
@@ -321,8 +322,8 @@ def main() -> None:
     decks, weights = pool()
     players = family()[1]
     past = Mastermind(name="Past")
-    rivals, shares = [Mastermind(net, "Self"), past, Mastermind(), players["Ss"], players["v3"]], [.35, .15, .2, .2, .1]
-    exam = Exam(run, rivals[2:], decks, weights, args.battles, args.threads, args.level)
+    rivals, shares = [Mastermind(net, "Self"), past, Mastermind(), players["Ss"], players["v3"], Cryptonite()], [.32, .12, .18, .14, .04, .2]
+    exam = Exam(run, rivals[2:5], decks, weights, args.battles, args.threads, args.level, apart=rivals[5])
     how = dict(gate=1., card=args.temperature, tile=args.temperature, top=1.)
     groups = [Battles(args.games, net, critic, how, rivals, shares, decks, weights, 1000 * (g + 1) + done, args.threads, args.level, args.watched) for g in range(args.groups)]
     rng, recent, disk, kept = np.random.default_rng(done), [], ThreadPoolExecutor(1), None

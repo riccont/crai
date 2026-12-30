@@ -36,7 +36,10 @@ def _slice(x, starts, ends, axes=None, steps=None):
     at = [slice(None)] * x.dim()
     for a, s, e, k in zip(axes, starts, ends, _ints(steps) if steps is not None else [1] * len(starts)):
         if k < 0:
-            raise NotImplementedError("a slice backwards")
+            if k != -1 or s != -1 or e > -x.shape[a]:
+                raise NotImplementedError("a slice backwards")
+            x = x.flip(a)                                  # the whole of it, back to front
+            continue
         at[a] = slice(s, None if e >= 2 ** 31 - 1 else e, k)
     return x[tuple(at)]
 
@@ -120,7 +123,7 @@ OPS = {
 }
 
 
-NUMBERS = ("Reshape", "Expand", "Slice", "Squeeze", "Unsqueeze", "Clip")    # what follows their first input is read as numbers
+NUMBERS = ("Reshape", "Expand", "Slice", "Squeeze", "Unsqueeze", "Clip", "Part", "Pad", "OneHot", "CumSum", "Resize")    # what follows their first input is read as numbers
 
 
 def attributes(node) -> dict:
@@ -135,10 +138,13 @@ def attributes(node) -> dict:
     return out
 
 
+INPUTS = ("observations", "masks")
+
+
 class Graph(nn.Module):
     """``frozen(name, array)`` says which floats are not weights but tables, such as the cards' stats."""
 
-    def __init__(self, graph, frozen=lambda name, x: False, inputs=("observations", "masks"), outputs=("first_logp", "tile_logp")):
+    def __init__(self, graph, frozen=lambda name, x: False, inputs=INPUTS, outputs=("first_logp", "tile_logp")):
         super().__init__()
         self.quick = importlib.util.find_spec("triton") is not None and torch.cuda.is_available()
         self.inputs, self.outputs, self.plans, self.names = inputs, outputs, {}, {}
@@ -153,8 +159,13 @@ class Graph(nn.Module):
             else:
                 self.tables[i.name] = t
         self.nodes = [(n.op_type, list(n.input), list(n.output), attributes(n)) for n in graph.node]
-        # The graph cuts the entity rows at the longest list of the batch, the only size that depends on the data: here it is given.
-        by, x = {n[2][0]: n for n in self.nodes}, next(n for n in self.nodes if n[0] == "Slice" and n[1][0] == inputs[0] and n[1][2] in {o[2][0] for o in self.nodes if o[0] == "Unsqueeze"})
+        self.longest = None
+        if inputs == INPUTS:
+            self.find_longest()
+
+    def find_longest(self) -> None:
+        """The graph cuts the entity rows at the longest list of the batch, the only size that depends on the data: here it is given."""
+        by, x = {n[2][0]: n for n in self.nodes}, next(n for n in self.nodes if n[0] == "Slice" and n[1][0] == self.inputs[0] and n[1][2] in {o[2][0] for o in self.nodes if o[0] == "Unsqueeze"})
         x = by[x[1][2]]
         while x[0] != "ReduceMax":
             x = by[x[1][0]]

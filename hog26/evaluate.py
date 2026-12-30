@@ -6,19 +6,21 @@ import time
 
 import numpy as np
 
+from .cryptonite import Cryptonite
 from .game import HOG, interval, matches, pool
 from .models import Mastermind, family, saved
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("versions", nargs="+", help="saved versions (.pt), Mastermind, or a name of the GolemSmash family: v2, v3, Ss")
+    p.add_argument("versions", nargs="+", help="saved versions (.pt), Mastermind, CRYPtonite, or a name of the GolemSmash family: v2, v3, Ss")
     p.add_argument("--against", nargs="+", default=["Mastermind", "Ss", "v3"]), p.add_argument("--games", type=int, default=256)
     p.add_argument("--seed", type=int, default=5), p.add_argument("--threads", type=int, default=6), p.add_argument("--level", type=int, default=16)
     args = p.parse_args()
     names = [*args.versions, *args.against]
-    players = family()[1] if any(not x.endswith(".pt") and x != "Mastermind" for x in names) else {}
+    players = family()[1] if any(not x.endswith(".pt") and x not in ("Mastermind", "CRYPtonite") for x in names) else {}
     players["Mastermind"] = Mastermind() if "Mastermind" in names else None
+    players["CRYPtonite"] = Cryptonite() if "CRYPtonite" in names else None
     decks, w = pool()
     theirs = [decks[k] for k in np.random.default_rng(args.seed).choice(len(decks), args.games, p=w)]
     for name in args.versions:
