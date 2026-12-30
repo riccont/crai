@@ -322,7 +322,7 @@ def main() -> None:
     decks, weights = pool()
     players = family()[1]
     past = Mastermind(name="Past")
-    rivals, shares = [Mastermind(net, "Self"), past, Mastermind(), players["Ss"], players["v3"], Cryptonite()], [.32, .12, .18, .14, .04, .2]
+    rivals, shares = [Mastermind(net, "Self"), past, Mastermind(), players["Ss"], players["v3"], Cryptonite()], [.335, .1, .2, .2, .04, .125]
     exam = Exam(run, rivals[2:5], decks, weights, args.battles, args.threads, args.level, apart=rivals[5])
     how = dict(gate=1., card=args.temperature, tile=args.temperature, top=1.)
     groups = [Battles(args.games, net, critic, how, rivals, shares, decks, weights, 1000 * (g + 1) + done, args.threads, args.level, args.watched) for g in range(args.groups)]

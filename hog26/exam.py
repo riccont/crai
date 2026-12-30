@@ -74,10 +74,11 @@ class Exam:
         r, k = np.array(mine), np.arange(len(mine)) % self.count // 2 % len(self.rivals)
         line = dict(round=done, battles=len(mine), won=round(100 * float(np.nanmean(r)), 1), against={p.name: round(100 * float(np.nanmean(r[k == j])), 1) for j, p in enumerate(self.rivals)},
                     than_best=[round(100 * gain, 1), round(100 * margin, 1)], verdict=says, minutes=round((time.time() - t) / 60, 1))
-        if self.apart:
-            r = self.paper(net, 3, [self.apart], self.count // 2)
-            line["apart"] = {self.apart.name: round(100 * float(np.nanmean(r)), 1)}
         self.book["history"].append(line)
+        self.write()                                            # first the verdict: the new best version is already saved
+        if self.apart and says == "best":                       # it is slow, so only for a new best version
+            r = self.paper(net, 3, [self.apart], self.count // 4)
+            line["apart"] = {self.apart.name: round(100 * float(np.nanmean(r)), 1)}
         self.write()
         print("exam", json.dumps(line), flush=True)
         torch.cuda.set_rng_state(torch_state)

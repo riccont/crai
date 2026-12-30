@@ -21,7 +21,7 @@ def test_the_same_answers_and_memory_as_its_file(half):
     start(v, decks[:6], decks[6:12], range(6))
     file, net = ort.InferenceSession(str(FILE), providers=["CPUExecutionProvider"]), Cryptonite(half=half)
     theirs, ours = np.zeros((12, MEMORY), np.int32), torch.zeros(12, MEMORY, dtype=torch.int32, device="cuda")
-    last, plays, worst, same = np.zeros(12, np.int64), 0, 0., []
+    last, plays, far, same = np.zeros(12, np.int64), 0, [], []
     torch.manual_seed(0)
     for _ in range(90):
         o, m = v.observations[e, side].astype(np.int32), v.masks[e, side].astype(bool)
@@ -29,7 +29,7 @@ def test_the_same_answers_and_memory_as_its_file(half):
         f, t = net(o, m, ours, torch.from_numpy(last).cuda())
         for a, b in ((first, f), (tile, t)):
             b = b.cpu().numpy()
-            worst = max(worst, float(np.abs(np.exp(a) - np.exp(b)).max()))
+            far.append(float(np.abs(np.exp(a) - np.exp(b)).sum(-1).mean() / 2))
         same.append(float((theirs == ours.cpu().numpy()).mean()))
         last = choose(f, t).cpu().numpy()
         assert m[np.arange(12), last].all()
@@ -37,5 +37,5 @@ def test_the_same_answers_and_memory_as_its_file(half):
         v.actions[e, side] = last
         v.step()
     v.close()
-    print("half" if half else "full", "largest difference in a probability", round(worst, 5), "memory the same", min(same), "plays", plays)
-    assert plays > 10 and worst < (.05 if half else .005) and min(same) == 1
+    print("half" if half else "full", "probability that goes elsewhere", round(float(np.mean(far)), 6), "at most", round(max(far), 6), "memory the same", min(same), "plays", plays)
+    assert plays > 10 and np.mean(far) < (.005 if half else .0005) and min(same) == 1

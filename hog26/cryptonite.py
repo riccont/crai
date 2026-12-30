@@ -42,8 +42,8 @@ OPS.update({op + " whole": (lambda fn: lambda *x, **at: fn(*x, **at).float())(OP
 
 class Net(Graph):
     """The graph for batches of one size. It cuts two lists at the longest of the batch, the units and the moments it remembers:
-    here they are always whole, and what is empty is masked anyway. It plays in full precision. With ``half`` only the heavy products are shortened: its norms, worked
-    out in small steps, do not fit in FP16."""
+    here they are always whole, and what is empty is masked anyway. With ``half`` only the heavy products are in
+    half precision: its norms, worked out in small steps, do not fit in FP16."""
 
     def __init__(self, path=FILE):
         g = onnx.load(str(path)).graph
@@ -77,7 +77,7 @@ class Cryptonite:
 
     name = "CRYPtonite"
 
-    def __init__(self, path=FILE, half: bool = False):
+    def __init__(self, path=FILE, half: bool = True):
         self.path, self.half, self.graphs, self.pool = path, half, {}, None
 
     @torch.no_grad()
