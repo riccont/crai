@@ -1,11 +1,11 @@
 {
   "models": [
     {
-      "file": "hog26-round-00080.pt",
-      "round": 80,
-      "date": "2026-12-29",
+      "file": "hog26-round-00400.pt",
+      "round": 400,
+      "date": "2026-12-30",
       "bytes": 77484367,
-      "sha256": "a3d40436e02240fba8b8a2bc1500956dd8a489e687a536437c4cc94a43c5fd45",
+      "sha256": "b03e2c9ce4c6f0e79156ab9f49c7eea48bd709c114dbc3e24235664216fb45c5",
       "parameters": 19355347,
       "starts_from": "Mastermind v1 (Mr-Badass2)",
       "license": "AGPL-3.0-only"

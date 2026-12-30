@@ -18,10 +18,10 @@
   <a href="docs/architecture.md">Architecture</a>
 </p>
 
-> **Status, 29 December 2026: 81 rounds in, first exam passed**
+> **Status, 30 December 2026: 461 rounds in, best version from round 400**
 >
-> With Hog 2.6 it already plays a little better than the model it starts from. Training goes on, and the best version so far
-> is [included](checkpoints/README.md).
+> With Hog 2.6 it plays much better than the model it starts from. Training goes on, and the best version so far is
+> [included](checkpoints/README.md).
 
 ## The model
 
@@ -33,9 +33,9 @@ minute of the battle, and goes on training it with Hog 2.6 only. Both played the
 | Playing Hog 2.6 | vs Mastermind | vs Ss-babaaini | vs GolemSmash v3 | All |
 | --- | --- | --- | --- | --- |
 | Mastermind v1 | 30.4% | 37.6% | 52.0% | 40.0% |
-| **CRAI, round 80** | **37.1%** | **40.1%** | **55.6%** | **44.2%** |
+| **CRAI, round 400** | **48.5%** | **47.7%** | **86.0%** | **60.7%** |
 
-The overall gain is **+4.3 ± 2.5 points**. See the [results](docs/results.md) for the margins and what is not certain yet, and
+The overall gain is **+20.7 ± 2.5 points**. See the [results](docs/results.md) for the margins and what is not certain yet, and
 the [model guide](checkpoints/README.md) for the file.
 
 ## Features
@@ -101,7 +101,7 @@ Started again, it goes on from the last round. The [training guide](docs/trainin
 To compare the included model with Mastermind on the same battles:
 
 ```powershell
-.\.venv\Scripts\python.exe -m hog26.evaluate checkpoints/hog26-round-00080.pt Mastermind --games 256
+.\.venv\Scripts\python.exe -m hog26.evaluate checkpoints/hog26-round-00400.pt Mastermind --games 256
 ```
 
 Use `--against` for the opponents, `--level` for the card level and `--seed` for the battles.
