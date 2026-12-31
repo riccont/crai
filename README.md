@@ -27,7 +27,7 @@
 
 The current model, [**Hog 2.6 Specialist v0.2**](checkpoints/2_6hog_expert/hog26-specialist-v0.2.pt), is the best version of the training so far, from round 700. Training goes on.
 
-**Hog 2.6 Specialist is a model for one deck. Playing Hog 2.6, v0.2 won 55.2% of its exam against Mastermind v1, Ss-babaaini and CRYPtonite v0.6. In the same 1,536 battles v0.1 won 49.7%.** It is ahead of the first two, but not of CRYPtonite v0.6.
+**Hog 2.6 Specialist is a model for one deck. Playing Hog 2.6, v0.2 won 55.2% of its exam against Mastermind v1, Ss-babaaini and CRYPtonite v0.6. In the same 1,536 battles v0.1 won 49.7%.** It is ahead of the first two, but not of CRYPtonite v0.6. It waits for the other side to play first, which the training now [corrects](docs/training_history.md#7-stop-waiting-for-the-other-side).
 
 The [training history](docs/training_history.md) covers how the model is trained and evaluated.
 
@@ -38,7 +38,7 @@ Choose **Hog 2.6 Specialist** for Hog Cycle, or [Mastermind v1](https://github.c
 - **Specialised training.** One side always plays Hog 2.6; the other plays the ladder's 45 decks.
 - **Strong opponents.** The model itself, its older versions, CRYPtonite, Mastermind, Ss-babaaini and GolemSmash v3.
 - **Memory while learning.** Lessons take whole stretches of battles, with the memory as it was in play.
-- **An exam every 80 rounds.** The same battles for every version. The best one is kept, and a clearly worse one is undone.
+- **An exam every 80 rounds.** The same battles for every version. The best one is kept, a clearly worse one is undone, and one that only waits is refused.
 - **Runs on modest GPUs.** 768 battles at a time in 6 GB, with BF16, or FP16 on cards such as the T4.
 - **One GPU or more.** With `torchrun` they share the battles, the lessons and the exam.
 - **Only what a player can see.** The other side's elixir and hand are not in the input.

@@ -10,10 +10,13 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from .game import HOG, matches
+from .game import HOG, matches, opens
 from .gpus import FIRST, RANK, WORLD, total, wait
 from .mastermind import FILE, compiled, load, save
 from .models import Mastermind
+
+
+PLAYS = .9                 # against itself, somebody plays within half a minute in at least so many battles
 
 
 def compare(a, b) -> tuple[float, float]:
@@ -23,7 +26,13 @@ def compare(a, b) -> tuple[float, float]:
     return float(d.mean()), float(1.96 * d.std() / np.sqrt(len(d)))
 
 
-def verdict(gain: float, margin: float) -> str:
+def verdict(gain: float, margin: float, opens: float = 1., best_opens: float = 1.) -> str:
+    """A version that waits for the other side to play first cannot be the best. One that plays takes the place of a best that waits,
+    unless it is far weaker."""
+    if opens < PLAYS:
+        return "stalls"
+    if best_opens < PLAYS:
+        return "best" if gain > -.05 else "kept"
     return "best" if gain > 0 else "worse" if gain + margin < 0 else "kept"
 
 
@@ -61,6 +70,10 @@ class Exam:
             self.write()
         return papers[str(number)]
 
+    def plays(self, net) -> float:
+        yes = opens(Mastermind(net), 64 // WORLD, 9000 + RANK, self.threads, self.level)
+        return float(np.divide(*total(float(yes.sum()), float(len(yes)))))
+
     def write(self) -> None:
         if not FIRST:
             return
@@ -73,20 +86,25 @@ class Exam:
         torch.cuda.manual_seed(1)
         mine, theirs = self.paper(net, 1), self.of_best(1)
         gain, margin = compare(theirs, mine)
-        says = "kept"
-        if gain > 0 or gain < -.02:
+        open_, says = self.plays(net), "kept"
+        if "opens" not in self.book["best"]:
+            self.book["best"]["opens"] = self.plays(compiled(load(self.best)))
+        old = self.book["best"]["opens"]
+        if open_ < PLAYS:
+            says = "stalls"
+        if gain > 0 or gain < -.02 or old < PLAYS <= open_:
             two = self.paper(net, 2)
             theirs, mine = theirs + self.of_best(2), mine + two
             gain, margin = compare(theirs, mine)
-            says = verdict(gain, margin)
+            says = verdict(gain, margin, open_, old)
             if says == "best":
                 if FIRST:
                     save(net, self.best)
                 wait()
-                self.book["best"] = {"round": done, "papers": {"1": mine[:self.count], "2": two}}
+                self.book["best"] = {"round": done, "opens": open_, "papers": {"1": mine[:self.count], "2": two}}
         r, k = np.array(mine), np.arange(len(mine)) % self.count // 2 % len(self.rivals)
         line = dict(round=done, battles=len(mine), won=round(100 * float(np.nanmean(r)), 1), against={p.name: round(100 * float(np.nanmean(r[k == j])), 1) for j, p in enumerate(self.rivals)},
-                    than_best=[round(100 * gain, 1), round(100 * margin, 1)], verdict=says, minutes=round((time.time() - t) / 60, 1))
+                    than_best=[round(100 * gain, 1), round(100 * margin, 1)], opens=round(100 * open_), verdict=says, minutes=round((time.time() - t) / 60, 1))
         self.book["history"].append(line)
         self.write()
         if FIRST:

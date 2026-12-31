@@ -10,7 +10,7 @@ CRAI trains a **specialist for one deck, 2.6 Hog Cycle**. The current version, v
 | --- | --- | --- |
 | Hog 2.6 Specialist v0.2 | Hog 2.6 Cycle only | [2_6hog_expert/hog26-specialist-v0.2.pt](2_6hog_expert/hog26-specialist-v0.2.pt) |
 
-It comes from round 700. In its exam of 1,536 battles at level 16, with the ladder's 45 decks, it won 57.4% against Mastermind v1, 58.7% against Ss-babaaini and 49.6% against CRYPtonite v0.6.
+It comes from round 700. In its exam of 1,536 battles at level 16, with the ladder's 45 decks, it won 57.4% against Mastermind v1, 58.7% against Ss-babaaini and 49.6% against CRYPtonite v0.6. It waits for the other side to play first: against a model that also waits, hardly anything happens until the last half minute.
 
 The file of v0.1, from round 480, stays in the folder for now, because TowerBench was given its address. The [training history](../docs/training_history.md) has every exam.
 

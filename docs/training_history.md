@@ -40,7 +40,7 @@ Mastermind v1 was the strongest with this deck, although it was never trained fo
 ## 2. Teach only the critic, then the model
 
 Mastermind's file has no critic, the part that judges how a battle is going. In the first 20 rounds only a new critic learns and the model does not
-change. Its learning rate then grows over 20 more rounds. Only the result of the battle is rewarded: there is no bonus for playing the Hog Rider.
+change. Its learning rate then grows over 20 more rounds. Up to round 818 only the result of the battle is rewarded, and there is still no bonus for playing the Hog Rider.
 
 ## 3. Meet strong opponents
 
@@ -69,6 +69,22 @@ Before going on, CRYPtonite v0.5 was tried as another place to start. Both model
 | CRYPtonite v0.6 | **44.8%** | 31.8% |
 
 CRYPtonite v0.5 was not trained for this deck, but v0.1 was ahead against all three, so the training goes on from our own model.
+
+## 7. Stop waiting for the other side
+
+On 31 December 2026 the author of TowerBench noticed that v0.1 and v0.2 hardly play against each other until the last half minute. We found the same in 48 battles for each row, 32 for Ss-babaaini and CRYPtonite v0.6, at level 11:
+
+| Battle | First card of the side named first (median) | Its cards in a battle |
+| --- | --- | --- |
+| v0.2 against v0.1, both with Hog 2.6 | 274 s | 14 |
+| Mastermind v1 against itself, both with Hog 2.6 | 10 s | 74 |
+| v0.2 against Mastermind v1, ladder decks | 13 s | 66 |
+| v0.2 against Ss-babaaini, ladder decks | 12 s | 64 |
+| v0.2 against CRYPtonite v0.6, ladder decks | 15 s | 67 |
+
+The model had learned to let the other side play first: against Ss-babaaini and CRYPtonite v0.6 it never opened. That is a fair choice, but when both sides wait nobody plays. Round 80 did not do it, round 300 did. Only the result was rewarded, so waiting was free, and the exam looked only at who won.
+
+From round 818 a moment with a full elixir bar costs a little, and with a full bar the model is pulled towards the moments when the original Mastermind would play. The exam refuses a version that waits against itself. In a short trial the bar was full 2% of the time against itself, from nearly always. How strong the model is after this change is not known yet: **v0.1 and v0.2 still wait.**
 
 ## Results and practical play
 
@@ -124,6 +140,7 @@ These results have limits:
 
 - **It is not ahead of CRYPtonite v0.6:** 49.6% in the exam, 43.8% in the other battles.
 - **It trained against these same opponents.** v0.2 has not met a model that was not in its training.
-- **Level 11 is not tried yet.** [TowerBench](https://ofthevalley.cc/towerbench/), a public ranking on the same simulator, plays at that level.
+- **It waits for the other side to play first.** Against a model that also waits, the battle is decided in the last seconds.
+- **These exams are at level 16.** [TowerBench](https://ofthevalley.cc/towerbench/), a public ranking on the same simulator, plays at level 11.
 - **Results come from a simulator.** They say nothing about live players.
 - **One deck.** With any other, use the model it starts from.

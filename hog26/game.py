@@ -147,6 +147,28 @@ def matches(a, b, decks_a: list[dict], decks_b: list[dict], seed: int = 1, threa
     return out
 
 
+def full(o: np.ndarray) -> np.ndarray:
+    """Whose elixir bar is full: what comes now is lost."""
+    return o[..., 2] >= 99000
+
+
+def opens(player, count: int = 64, seed: int = 1, threads: int = 6, level: int = 16, steps: int = 120) -> np.ndarray:
+    """Hog 2.6 against itself: in which battles somebody plays a card in the first ``steps`` moments, half a minute."""
+    v, e = simulator(count, threads, level), np.arange(count)
+    start(v, [HOG] * count, [HOG] * count, seed * 100003 + e)
+    both, new, played = [player.sit(v, e, np.full(count, s), [HOG] * count, level) for s in (0, 1)], np.ones(count, bool), np.zeros(count, bool)
+    for _ in range(steps):
+        for s, p in enumerate(both):
+            v.actions[e, s] = p.act(new)
+        played |= (v.actions[e] > 0).any(1)
+        if played.all():
+            break
+        v.step()
+        new[:] = False
+    v.close()
+    return played
+
+
 def result(v: VectorBattle, info: dict, e: int, side: int) -> float:
     won, bad = v.infos[e][info["winner"]], v.infos[e][info["fault"]]
     return np.nan if bad or won < 0 else .5 if won == 2 else float(won == side)

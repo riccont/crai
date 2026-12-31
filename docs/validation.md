@@ -32,6 +32,7 @@ Run the official check of the [TowerBench bot](towerbench_bot.md) before evaluat
 | --- | --- |
 | A round | `faults` and `lost` stay at 0 in the log |
 | Learning | `kl` stays small, and `explained` is near 1 once the critic has learned |
+| Waiting | `full` is the share of time with a full elixir bar, in %: against itself (`Self`) it stays low |
 | An exam | Its line in `exams.json`, with the margin |
 
 ## Repository files

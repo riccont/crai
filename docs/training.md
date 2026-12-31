@@ -16,8 +16,10 @@ and saves first. Remove the file before starting again.
 ## 2. A round
 
 1. **Play.** Two groups of 384 battles go on for 128 decisions each.
-2. **Judge.** A critic says how good each moment was. Only the result of the battle is rewarded: +1 or -1.
-3. **Learn.** One pass of PPO in small steps. Going far from what the original Mastermind would do costs a little.
+2. **Judge.** A critic says how good each moment was. The result of the battle is rewarded, +1 or -1, and every moment with a full elixir
+   bar costs 0.001. Without this cost the model learned to wait for the other side to play first.
+3. **Learn.** One pass of PPO in small steps. Going far from what the original Mastermind would do costs a little; waiting
+   with a full elixir bar when it would play costs more.
 
 Mastermind's file has no critic. In the first 20 rounds only the new critic learns; the model's learning rate then grows over 20 more.
 
@@ -39,12 +41,17 @@ They play the ladder's 45 decks: half of the time as often as the ladder meets t
 Every 80 rounds the model plays 768 battles against Mastermind, Ss-babaaini and CRYPtonite v0.6, and 768 more if it seems better, or clearly
 worse. The battles are the same for every version.
 
+The model also plays 64 battles against itself. In at least 90% of them somebody has to play a card within 30 seconds: a version that waits
+longer cannot become the best. A best version from before this rule that waits gives its place to one that does not, unless that one wins 5
+points less or worse.
+
 If the decks or the opponents change, the best version sits its battles again before the next verdict.
 
 | Verdict | What happens |
 | --- | --- |
 | `best` | It becomes `best.pt` |
 | `kept` | Training goes on, and `best.pt` stays as it was |
+| `stalls` | It waits too long to play: `best.pt` stays as it was |
 | `worse` | Training goes back to `best.pt` and halves the learning rate |
 
 ## 5. Several GPUs

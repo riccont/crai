@@ -2,7 +2,7 @@
 import numpy as np
 import torch
 
-from hog26.game import ABILITY, HOG, open_masks, pool
+from hog26.game import ABILITY, HOG, full, open_masks, pool
 from hog26.mastermind import cold, cost, draw, widths
 from hog26.exam import Exam, compare, verdict
 from hog26.train import advantages, apart, parcels
@@ -36,6 +36,18 @@ def test_the_result_belongs_to_the_moments_of_its_battle():
     assert np.allclose(target[0, :4], 1) and np.isclose(target[0, 5], .7) and np.allclose(target[1, :6], .1)
     adv, target, _ = advantages(value, paid, ended, over, .9, 0.)
     assert np.isclose(target[0, 2], .9 * .4) and np.isclose(target[0, 3], 1)
+
+
+def test_only_a_full_elixir_bar_is_waste():
+    o = np.zeros((3, 224), np.int32)
+    o[:, 2] = 50000, 98000, 100000
+    assert full(o).tolist() == [False, False, True]
+
+
+def test_a_version_that_waits_cannot_be_the_best():
+    assert verdict(.1, .02, .5, .1) == verdict(-.1, .02, .5, 1.) == "stalls"
+    assert verdict(-.04, .02, 1., .1) == "best" and verdict(-.06, .02, 1., .1) == "kept"
+    assert verdict(.01, .02) == "best" and verdict(-.01, .02) == "kept" and verdict(-.03, .02) == "worse"
 
 
 def test_no_unit_is_cut_off_behind_an_empty_place():
