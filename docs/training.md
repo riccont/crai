@@ -25,12 +25,12 @@ Mastermind's file has no critic. In the first 20 rounds only the new critic lear
 
 | Opponent | Battles |
 | --- | --- |
-| The model itself | 33.5% |
+| The model itself | 30% |
 | Mastermind v1 | 20% |
 | Ss-babaaini | 20% |
-| CRYPtonite v0.6 | 12.5% |
+| CRYPtonite v0.6 | 18% |
 | One of its last ten saved versions | 10% |
-| GolemSmash v3 | 4% |
+| GolemSmash v3 | 2% |
 
 They play the ladder's 45 decks: half of the time as often as the ladder meets them, half all alike.
 
@@ -47,7 +47,16 @@ If the decks or the opponents change, the best version sits its battles again be
 | `kept` | Training goes on, and `best.pt` stays as it was |
 | `worse` | Training goes back to `best.pt` and halves the learning rate |
 
-## 5. Options
+## 5. Several GPUs
+
+```powershell
+torchrun --nproc_per_node=2 -m hog26.train --run runs/hog --games 1536 --groups 1 --watched 256 --threads 2
+```
+
+Each GPU plays its part of the battles, they put their lessons together at every step, and they share the exam. On two T4 this is about 1.8 times the
+battles of one in the same time.
+
+## 6. Options
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -61,7 +70,7 @@ If the decks or the opponents change, the best version sits its battles again be
 With few processor cores, one group of 768 was about 15% faster in our tests, but it needs a larger GPU:
 `--games 768 --groups 1 --watched 128`.
 
-## 6. The run's folder
+## 7. The run's folder
 
 | File | What it is |
 | --- | --- |

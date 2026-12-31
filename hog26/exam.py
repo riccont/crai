@@ -11,6 +11,7 @@ import numpy as np
 import torch
 
 from .game import HOG, matches
+from .gpus import FIRST, RANK, WORLD, total, wait
 from .mastermind import FILE, compiled, load, save
 from .models import Mastermind
 
@@ -41,14 +42,19 @@ class Exam:
         rivals, count = self.rivals, self.count
         who = np.arange(count) // 2 % len(rivals)                       # in pairs, one battle from each side
         theirs = [self.decks[k] for k in np.repeat(np.random.default_rng(7000 + number).choice(len(self.decks), (count + 1) // 2, p=self.weights), 2)[:count]]
-        return matches(Mastermind(net), rivals, [HOG] * count, theirs, 7000 + number, self.threads, self.level, who=who).tolist()
+        mine = np.flatnonzero(np.arange(count) // 2 % WORLD == RANK)       # the GPUs share the pairs, and all know every result
+        r = np.zeros(count)
+        r[mine] = matches(Mastermind(net), rivals, [HOG] * len(mine), [theirs[i] for i in mine], 7000 + number, self.threads, self.level, who=who[mine], numbers=mine)
+        return total(*r).tolist()
 
     def of_best(self, number: int) -> list[float]:
         """The best version's paper; it sits it only when it is needed."""
         papers = self.book["best"]["papers"]
         if str(number) not in papers:
             if not self.best.exists():
-                save(load(FILE), self.best)
+                if FIRST:
+                    save(load(FILE), self.best)
+                wait()
             papers[str(number)] = self.paper(compiled(load(self.best)), number)
             if self.book["best"]["round"] == 0:
                 self.book["start"][str(number)] = papers[str(number)]
@@ -56,6 +62,8 @@ class Exam:
         return papers[str(number)]
 
     def write(self) -> None:
+        if not FIRST:
+            return
         new = self.file.with_suffix(".new")
         new.write_text(json.dumps(self.book))
         new.replace(self.file)
@@ -72,14 +80,17 @@ class Exam:
             gain, margin = compare(theirs, mine)
             says = verdict(gain, margin)
             if says == "best":
-                save(net, self.best)
+                if FIRST:
+                    save(net, self.best)
+                wait()
                 self.book["best"] = {"round": done, "papers": {"1": mine[:self.count], "2": two}}
         r, k = np.array(mine), np.arange(len(mine)) % self.count // 2 % len(self.rivals)
         line = dict(round=done, battles=len(mine), won=round(100 * float(np.nanmean(r)), 1), against={p.name: round(100 * float(np.nanmean(r[k == j])), 1) for j, p in enumerate(self.rivals)},
                     than_best=[round(100 * gain, 1), round(100 * margin, 1)], verdict=says, minutes=round((time.time() - t) / 60, 1))
         self.book["history"].append(line)
         self.write()
-        print("exam", json.dumps(line), flush=True)
+        if FIRST:
+            print("exam", json.dumps(line), flush=True)
         torch.cuda.set_rng_state(torch_state)
         torch.cuda.empty_cache()
         return says

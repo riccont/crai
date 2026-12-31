@@ -14,6 +14,7 @@ from torch.utils._pytree import tree_map_only
 
 from .cryptonite import Cryptonite
 from .exam import Exam
+from . import gpus
 from .game import HOG, pool, result, simulator, start
 from .mastermind import ABILITY, HALF, TILES, WIDTHS, Critic, Seats, cold, compiled, cost, in_line, lesson_part, load, rope, save, tile_part, up, widths
 from .models import Mastermind, family
@@ -207,9 +208,10 @@ def learn(net, critic, opt, rows: dict, d: dict, args, rng, only_critic: bool) -
     cuda = lambda a: torch.from_numpy(np.asarray(a)).cuda()
     r, s = d["row"], d["step"]
     A, G, W = adv[r, s], target[r, s], np.where(d["card"] >= 0, 1., 1 / args.waits).astype(np.float32)
-    mean = np.average(A[at], weights=W[at])
-    A = (A - mean) / np.sqrt(np.average((A[at] - mean) ** 2, weights=W[at]) + 1e-8)
-    explained = 1 - np.average((G[at] - value[r, s][at]) ** 2, weights=W[at]) / (np.average((G[at] - np.average(G[at], weights=W[at])) ** 2, weights=W[at]) + 1e-8)
+    over_all = lambda x: np.divide(*gpus.total((x[at] * W[at]).sum(dtype=np.float64), W[at].sum(dtype=np.float64)))      # the mean over every GPU's lessons
+    mean = over_all(A)
+    A = ((A - mean) / np.sqrt(over_all((A - mean) ** 2) + 1e-8)).astype(np.float32)
+    explained = 1 - over_all((G - value[r, s]) ** 2) / (over_all((G - over_all(G)) ** 2) + 1e-8)
     counts, of = np.bincount(r[at], minlength=len(value)), [[] for _ in value]
     for i in at:
         of[r[i]].append(i)
@@ -221,13 +223,15 @@ def learn(net, critic, opt, rows: dict, d: dict, args, rng, only_critic: bool) -
     again = lost = 0
     ref, spot, where = d["ref"], cuda(d["spot"]), d["where"]
     looked = ~ref[:, 0].isnan().cpu().numpy()
-    share = W[cuda(at)].sum() / W[cuda(at[looked[at]])].sum().clamp(min=1.)    # those it looked at stand for all
+    every, those = gpus.total(W[cuda(at)].sum().item(), W[cuda(at[looked[at]])].sum().item())
+    share = every / max(those, 1.)                                             # those it looked at stand for all
     actor = [p for p in net.parameters()]
     for epoch in range(2 if only_critic else args.epochs):
         order = rng.permutation(np.flatnonzero(counts))
-        for j in range(0, max(1, len(order) - args.rows // 2), args.rows):
-            some, sums, most = order[j:j + args.rows], None, args.chunk
-            whole = sum(W[i].sum() for i in [cuda(np.concatenate([of[q] for q in some]))])
+        size = max(1, args.rows // gpus.WORLD)
+        for j in range(0, size * int(gpus.total(len(range(0, max(1, len(order) - size // 2), size)), how="MIN")[0]), size):      # as many steps on every GPU
+            some, sums, most = order[j:j + size], None, args.chunk
+            whole = gpus.total(sum(W[i].sum().item() for i in [cuda(np.concatenate([of[q] for q in some]))]))[0]
             while sums is None and most > args.chunk / 9:
                 try:
                     sums = []
@@ -256,9 +260,11 @@ def learn(net, critic, opt, rows: dict, d: dict, args, rng, only_critic: bool) -
                     out = lp = far = drift = worthy = ratio = e = w = gain = worth = x = memory = None
                     opt.zero_grad(set_to_none=True)
                     torch.cuda.empty_cache()
-            if sums is None:
+            if gpus.total(sums is not None, how="MIN")[0] == 0:
+                opt.zero_grad(set_to_none=True)
                 lost += 1                                      # a training of days does not end for one step
                 continue
+            gpus.add_gradients([*([] if only_critic else actor), *critic.parameters()])
             if HALF == torch.float16:
                 grads = [q.grad for q in [*actor, *critic.parameters()] if q.grad is not None]
                 torch._foreach_div_(grads, LOUD[0])
@@ -270,7 +276,7 @@ def learn(net, critic, opt, rows: dict, d: dict, args, rng, only_critic: bool) -
                     continue
             g = torch.nn.utils.clip_grad_norm_(actor, args.grad) if not only_critic else torch.zeros((), device="cuda")
             torch.nn.utils.clip_grad_norm_(critic.parameters(), 1.)
-            z = torch.cat([torch.stack(sums).sum(0), g[None]]).cpu().numpy()
+            z = np.r_[gpus.total(*torch.stack(sums).sum(0).tolist()), g.item()]
             if not np.isfinite(z).all():
                 raise RuntimeError(f"a value that is not a number: {z}")
             stats.append(z)
@@ -286,7 +292,7 @@ def learn(net, critic, opt, rows: dict, d: dict, args, rng, only_critic: bool) -
     if not stats:
         raise RuntimeError("no step of this round fits in the GPU's memory: a smaller --chunk")
     m = np.mean(stats, 0)
-    return dict(steps=steps, again=again, lost=lost, first_kl=float(stats[0][2]), kl=float(stats[-1][2]), clipped=float(m[3]), value_loss=float(m[1]), explained=float(explained), drift=float(m[4]), grad=float(m[5]), learned=len(at))
+    return dict(steps=steps, again=again, lost=lost, first_kl=float(stats[0][2]), kl=float(stats[-1][2]), clipped=float(m[3]), value_loss=float(m[1]), explained=float(explained), drift=float(m[4]), grad=float(m[5]), learned=int(gpus.total(len(at))[0]))
 
 
 def put(state: dict, run: Path) -> None:
@@ -297,7 +303,7 @@ def put(state: dict, run: Path) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--run", default="runs/hog"), p.add_argument("--rounds", type=int, default=100000), p.add_argument("--games", type=int, default=384), p.add_argument("--groups", type=int, default=2)
+    p.add_argument("--run", default="runs/hog"), p.add_argument("--rounds", type=int, default=100000), p.add_argument("--games", type=int, default=384, help="battles of a group, over all the GPUs"), p.add_argument("--groups", type=int, default=2)
     p.add_argument("--steps", type=int, default=128), p.add_argument("--threads", type=int, default=6), p.add_argument("--temperature", type=float, default=.5), p.add_argument("--level", type=int, default=16)
     p.add_argument("--waits", type=float, default=.3), p.add_argument("--gamma", type=float, default=.9995), p.add_argument("--lam", type=float, default=.97, help="how far the critic looks ahead"), p.add_argument("--near", type=float, default=.95, help="how far a move is judged")
     p.add_argument("--epochs", type=int, default=1), p.add_argument("--rows", type=int, default=32), p.add_argument("--chunk", type=int, default=256, help="positions at once, counted as cost() does")
@@ -308,6 +314,7 @@ def main() -> None:
     p.add_argument("--stay", type=float, default=.02, help="how much it costs to go away from the original Mastermind"), p.add_argument("--watched", type=int, default=64, help="battles of a group that the original looks at")
     p.add_argument("--exam", type=int, default=80, help="rounds between two exams"), p.add_argument("--battles", type=int, default=768, help="battles of an exam"), p.add_argument("--past", type=int, default=10, help="rounds an older version stays as a rival")
     args = p.parse_args()
+    gpus.begin()
     torch.cuda.set_per_process_memory_fraction(args.memory)      # past the GPU's own memory everything goes on, many times slower
     run = Path(args.run)
     run.mkdir(parents=True, exist_ok=True)
@@ -322,12 +329,13 @@ def main() -> None:
     decks, weights = pool()
     players = family()[1]
     past = Mastermind(name="Past")
-    rivals, shares = [Mastermind(net, "Self"), past, Mastermind(), players["Ss"], players["v3"], Cryptonite()], [.335, .1, .2, .2, .04, .125]
+    rivals, shares = [Mastermind(net, "Self"), past, Mastermind(), players["Ss"], players["v3"], Cryptonite()], [.3, .1, .2, .2, .02, .18]
     exam = Exam(run, [rivals[2], rivals[3], rivals[5]], decks, weights, args.battles, args.threads, args.level)
     how = dict(gate=1., card=args.temperature, tile=args.temperature, top=1.)
-    groups = [Battles(args.games, net, critic, how, rivals, shares, decks, weights, 1000 * (g + 1) + done, args.threads, args.level, args.watched) for g in range(args.groups)]
-    rng, recent, disk, kept = np.random.default_rng(done), [], ThreadPoolExecutor(1), None
-    while done < args.rounds and not (run / "stop").exists():
+    groups = [Battles(args.games // gpus.WORLD, net, critic, how, rivals, shares, decks, weights, 1000 * (g + 1) + done + 500009 * gpus.RANK, args.threads, args.level, args.watched // gpus.WORLD) for g in range(args.groups)]
+    rng, recent, disk, kept = np.random.default_rng([done, gpus.RANK] if gpus.RANK else done), [], ThreadPoolExecutor(1), None
+    while done < args.rounds and not gpus.total((run / "stop").exists(), how="MAX")[0]:
+        gpus.same([*net.parameters(), *critic.parameters()])
         if done % args.past == 0:                             # one of its last ten saved versions sits on the other side
             older = sorted(run.glob("round_*.pt"))[-10:]
             if older:
@@ -341,27 +349,32 @@ def main() -> None:
         s = learn(net, critic, opt, rows, d, args, rng, only_critic)
         del rows
         torch.cuda.empty_cache()
+        results, plays = gpus.gather(results), int(gpus.total((d["card"] >= 0).sum())[0])
         done, games = done + 1, games + len(results)
         recent = (recent + results)[-3000:]
         won = {r.name: [x[2] for x in recent if x[0] == k and not np.isnan(x[2])] for k, r in enumerate(rivals)}
-        line = dict(round=done, games=games, plays=int((d["card"] >= 0).sum()), won={k: round(100 * float(np.mean(x)), 1) if x else None for k, x in won.items()},
+        line = dict(round=done, games=games, plays=plays, won={k: round(100 * float(np.mean(x)), 1) if x else None for k, x in won.items()},
                     faults=int(sum(np.isnan(x[2]) for x in results)), **{k: round(x, 5) if isinstance(x, float) else x for k, x in s.items()}, play=round(t1 - t0, 1), learn=round(time.time() - t1, 1), gpu=[round(x() / 1e9, 1) for x in (lambda: held, torch.cuda.max_memory_allocated, torch.cuda.max_memory_reserved)])
-        with open(run / "log.jsonl", "a", encoding="utf-8") as f:
-            f.write(json.dumps(line) + "\n")
-        print(json.dumps(line), flush=True)
-        if done % args.save == 0 and not only_critic:
+        if gpus.FIRST:
+            with open(run / "log.jsonl", "a", encoding="utf-8") as f:
+                f.write(json.dumps(line) + "\n")
+            print(json.dumps(line), flush=True)
+        if done % args.save == 0 and not only_critic and gpus.FIRST:
             save(net, run / f"round_{done:05d}.pt")
         if done % args.exam == 0 and not only_critic and exam.sit(net, done) == "worse":      # back to the best one, with smaller steps
             net.load_state_dict(torch.load(exam.best, map_location="cuda", weights_only=True)["state_dict"])
             scale /= 2
             for q in net.parameters():
                 opt.state.pop(q, None)
+        if not gpus.FIRST:
+            continue
         if kept:
             kept.result()
         state = {"net": net.state_dict(), "critic": critic.state_dict(), "opt": opt.state_dict(), "round": done, "games": games, "scale": scale}
         kept = disk.submit(put, tree_map_only(torch.Tensor, lambda x: x.to("cpu", copy=True), state), run)      # a slow disk does not hold up the next round
     if kept:
         kept.result()
+    gpus.end()
 
 
 if __name__ == "__main__":

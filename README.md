@@ -40,6 +40,7 @@ Choose **Hog 2.6 Specialist** for Hog Cycle, or [Mastermind v1](https://github.c
 - **Memory while learning.** Lessons take whole stretches of battles, with the memory as it was in play.
 - **An exam every 80 rounds.** The same battles for every version. The best one is kept, and a clearly worse one is undone.
 - **Runs on modest GPUs.** 768 battles at a time in 6 GB, with BF16, or FP16 on cards such as the T4.
+- **One GPU or more.** With `torchrun` they share the battles, the lessons and the exam.
 - **Only what a player can see.** The other side's elixir and hand are not in the input.
 
 **1 deck · 2 included checkpoints · 45 ladder decks to face · 19.4M parameters · 768 battles at a time**

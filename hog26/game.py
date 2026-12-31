@@ -123,11 +123,12 @@ def interval(wins: float, games: int) -> tuple[float, float]:
     return 100 * wins / max(games, 1), 196 * math.sqrt(p * (1 - p) / (games + 2))
 
 
-def matches(a, b, decks_a: list[dict], decks_b: list[dict], seed: int = 1, threads: int = 6, level: int = 16, max_steps: int = 1300, who=None) -> np.ndarray:
-    """One battle for each pair of decks, the sides in turn, against ``b``, or ``b[who]`` for a list of players: a's result, 1, .5 or 0 (NaN for a battle the simulator could not finish)."""
+def matches(a, b, decks_a: list[dict], decks_b: list[dict], seed: int = 1, threads: int = 6, level: int = 16, max_steps: int = 1300, who=None, numbers=None) -> np.ndarray:
+    """One battle for each pair of decks, the sides in turn, against ``b``, or ``b[who]`` for a list of players: a's result, 1, .5 or 0 (NaN for a battle the simulator could not finish).
+    ``numbers``: which battles of the seed these are, when only a part is played."""
     n = len(decks_a)
     v, side, e = simulator(n, threads, level), np.arange(n) % 2, np.arange(n)
-    start(v, [decks_a[i] if side[i] == 0 else decks_b[i] for i in e], [decks_b[i] if side[i] == 0 else decks_a[i] for i in e], seed * 100003 + e)
+    start(v, [decks_a[i] if side[i] == 0 else decks_b[i] for i in e], [decks_b[i] if side[i] == 0 else decks_a[i] for i in e], seed * 100003 + (e if numbers is None else numbers))
     pa, at = a.sit(v, e, side, decks_a, level), [np.flatnonzero(who == k) for k in range(len(b))] if who is not None else [e]
     others = [(i, p.sit(v, i, 1 - side[i], [decks_b[j] for j in i], level)) for i, p in zip(at, b if who is not None else [b]) if len(i)]
     out, info, on, new, over = np.full(n, np.nan), v.schema.info, np.ones(n, bool), np.ones(n, bool), np.zeros(n, bool)

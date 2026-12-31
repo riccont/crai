@@ -10,6 +10,7 @@ The simulator plays the battles, the model looks at them and chooses the moves, 
 | --- | --- |
 | [hog26/train.py](../hog26/train.py) | The training: battles, lessons and saving |
 | [hog26/mastermind.py](../hog26/mastermind.py) | Mastermind played in large batches, its memory, the critic, and the pass that learns |
+| [hog26/gpus.py](../hog26/gpus.py) | What several GPUs agree on |
 | [hog26/exam.py](../hog26/exam.py) | The exam that keeps the best version |
 | [hog26/game.py](../hog26/game.py) | The simulator, and the choice of a move for the GolemSmash family |
 | [hog26/models.py](../hog26/models.py) | The players: Mastermind, our versions and the opponents |
