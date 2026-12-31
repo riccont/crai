@@ -10,7 +10,7 @@ CRAI has one model of its own: **Hog 2.6 Specialist**. The current version, **v0
 | --- | --- | --- |
 | **[Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1)** | Strong with every deck | Starting point and opponent |
 | **[Hog 2.6 Specialist v0.2](../checkpoints/2_6hog_expert/hog26-specialist-v0.2.pt)** | Plays Hog 2.6 only | The model of this project |
-| **Ss-babaaini** | Strong with every deck | Opponent |
+| **[Ss-babaaini](https://github.com/Ssbban/CR_Ss-bban)** | Strong with every deck | Opponent |
 | **[GolemSmash v3](https://huggingface.co/willyy5/GolemSmash)** | The weakest of the opponents | Opponent |
 | **[CRYPtonite v0.6](https://huggingface.co/crip-torium/CRYPtonite)** | Trained from zero, unlike the others | New opponent, met after v0.1 |
 

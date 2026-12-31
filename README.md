@@ -25,7 +25,7 @@
 
 ## Pretrained models
 
-The current model, [**Hog 2.6 Specialist v0.2**](checkpoints/2_6hog_expert/hog26-specialist-v0.2.pt), is the best version of the training so far, from round 700 of 786.
+The current model, [**Hog 2.6 Specialist v0.2**](checkpoints/2_6hog_expert/hog26-specialist-v0.2.pt), is the best version of the training so far, from round 700. Training goes on.
 
 **Hog 2.6 Specialist is a model for one deck. Playing Hog 2.6, v0.2 won 55.2% of its exam against Mastermind v1, Ss-babaaini and CRYPtonite v0.6. In the same 1,536 battles v0.1 won 49.7%.** It is ahead of the first two, but not of CRYPtonite v0.6.
 
@@ -117,10 +117,22 @@ Use `--against` for the opponents, `--level` for the card level, and `--seed` fo
 | [TowerBench bot](docs/towerbench_bot.md) | The official check and a local evaluation at level 11 |
 | [Checks](docs/validation.md) | Installation checks, tests and repository files |
 
+## Credits
+
+| Project | Author | License | Use here |
+| --- | --- | --- | --- |
+| [Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1) | Mr-Badass2 | AGPL-3.0 | The model it starts from, and an opponent |
+| [CRYPtonite](https://huggingface.co/crip-torium/CRYPtonite) | crip-torium | CC BY-NC 4.0 | Opponent |
+| [Ss-babaaini](https://github.com/Ssbban/CR_Ss-bban) | Ssbban | CC BY-NC 4.0 | Opponent |
+| [GolemSmash](https://huggingface.co/willyy5/GolemSmash) | willyy5 | MIT | Opponent |
+| [crforge](https://github.com/voonhous/crforge) | voonhous | Apache-2.0 | The simulator |
+| [TowerBench](https://ofthevalley.cc/towerbench/) | ofthevalley | MIT | The ladder decks and the evaluation kit |
+
+Thanks to Mr-Badass2 and crip-torium for their advice on training. The opponents' files are not included, and their weights do not go into the model.
+
 ## License
 
-CRAI is an independent offline project under [AGPL-3.0](LICENSE), like Mastermind v1, © Mr-Badass2, whose code
-`hog26/mastermind.py` follows. GolemSmash, an opponent, is © willyy5, MIT; crforge is Apache-2.0; the ladder decks and the evaluation kit
-are from [TowerBench](https://ofthevalley.cc/towerbench/), MIT. See [NOTICE](NOTICE).
+CRAI is an independent offline project under [AGPL-3.0](LICENSE), like Mastermind v1, © Mr-Badass2, whose weights the model starts from and whose
+code `hog26/mastermind.py` follows. See [NOTICE](NOTICE) for every licence.
 
 For research only: training and exams run offline, in the simulator. This content is not affiliated with, endorsed, sponsored, or specifically approved by Supercell.

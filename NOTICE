@@ -3,21 +3,66 @@ Copyright 2026 the project's author.
 
 Licensed under the GNU Affero General Public License, version 3 only (see LICENSE).
 
-This project is for research only: training and exams run in the public crforge simulator (https://github.com/voonhous/crforge, Apache License
-2.0), and it ships no game files.
+This project is for research only. It ships no game files, and no model of others.
 
-The model starts from Mastermind v1 by Mr-Badass2 (https://github.com/Mr-Badass2/mastermind-v1, GNU AGPL-3.0-only). Its own file is not included here;
-hog26/mastermind.py uses it and follows parts of its code. That is why this project has the same licence, as does any model trained from it.
+---
 
-CRYPtonite by crip-torium (https://huggingface.co/crip-torium/CRYPtonite, CC BY-NC 4.0) is an opponent too. Its file is not included, and nothing of it goes
-into the model; hog26/cryptonite.py only plays it.
+What the model comes from
 
-GolemSmash by willyy5 (https://huggingface.co/willyy5/GolemSmash) is one of the opponents: hog26/network.py and game.py rebuild its
-network and its rule for choosing a move. hog26/data/decks.json is from TowerBench (https://ofthevalley.cc/towerbench/, MIT). GolemSmash's licence:
+Mastermind v1 by Mr-Badass2, GNU AGPL-3.0-only
+https://github.com/Mr-Badass2/mastermind-v1
+The model starts from its weights. hog26/mastermind.py uses its code and follows parts of it. That is why this project has the same
+licence, as does any model trained from it. The changes: the published models are Mastermind v1 trained further, by reinforcement learning, to
+play Hog 2.6 Cycle. Mastermind's own file is not included.
+
+---
+
+Opponents in training and in the exams. Their files are not included, and their weights do not go into the model.
+
+GolemSmash v2 and v3 by willyy5, MIT (text below)
+https://huggingface.co/willyy5/GolemSmash
+hog26/network.py and hog26/game.py rebuild its network and its rule for choosing a move.
+
+Ss-babaaini by Ssbban, CC BY-NC 4.0, made from GolemSmash v2
+https://github.com/Ssbban/CR_Ss-bban
+
+CRYPtonite v0.5 and v0.6 by crip-torium, CC BY-NC 4.0
+https://huggingface.co/crip-torium/CRYPtonite
+hog26/cryptonite.py plays it. v0.6 is an opponent; v0.5 was only compared with our model.
+
+CC BY-NC 4.0: https://creativecommons.org/licenses/by-nc/4.0/
+
+---
+
+Simulator, decks and evaluation
+
+crforge by voonhous, Apache License 2.0
+https://github.com/voonhous/crforge
+All training and exams run in it. It is not included.
+
+TowerBench by ofthevalley, MIT (text below)
+https://ofthevalley.cc/towerbench/
+https://github.com/ofthevalley/towerbench-eval
+hog26/data/decks.json has its decks and how often the ladder meets them. Its kit checks and rates the bot.
+
+---
+
+Libraries, installed apart: PyTorch and NumPy (BSD-3-Clause), ONNX and JPype (Apache License 2.0), ONNX Runtime and pytest (MIT).
+
+Thanks to Mr-Badass2 and crip-torium for their advice on training.
+
+---
+
+Clash Royale is a game by Supercell. Its name, characters and images belong to Supercell Oy. This content is not affiliated with, endorsed,
+sponsored, or specifically approved by Supercell, and Supercell is not responsible for it. See Supercell's Fan Content Policy:
+https://supercell.com/en/fan-content-policy/
+
+---
 
 MIT License
 
-Copyright (c) 2026
+GolemSmash: Copyright (c) 2026
+TowerBench: Copyright (c) 2026 Liliana Xi
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

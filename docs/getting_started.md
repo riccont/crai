@@ -19,9 +19,9 @@ Install CRAI using docs/getting_started.md. Build crforge and its card tables wi
 | Java 21 | The simulator runs on it |
 | [crforge](https://github.com/voonhous/crforge) | The simulator, built from source |
 | [Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1) | The starting model, with its own code |
-| GolemSmash v2 and v3, Ss-babaaini, [CRYPtonite v0.6](https://huggingface.co/crip-torium/CRYPtonite) | The other opponents, as `.onnx` files |
+| [GolemSmash v2 and v3](https://huggingface.co/willyy5/GolemSmash), [Ss-babaaini](https://github.com/Ssbban/CR_Ss-bban), [CRYPtonite v0.6](https://huggingface.co/crip-torium/CRYPtonite) | The other opponents, as `.onnx` files |
 
-Each model has its own licence: read it before using or sharing the file.
+Each model has its own licence: read it before using or sharing the file. Ss-babaaini and CRYPtonite do not allow commercial use. The [notice](../NOTICE) lists them all.
 
 ## 1. Build the simulator
 
