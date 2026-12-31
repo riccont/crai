@@ -12,7 +12,7 @@ FOLDER = Path(__file__).resolve().parents[1] / "checkpoints"
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("run", type=Path, help="the run's folder, with best.pt and exams.json")
-    p.add_argument("--to", default="2_6hog_expert/hog26-specialist-v0.1.pt")
+    p.add_argument("--to", default="2_6hog_expert/hog26-specialist-v0.2.pt")
     args = p.parse_args()
     data = torch.load(args.run / "best.pt", map_location="cpu", weights_only=True)
     assert set(data) == {"config", "state_dict"}, "best.pt does not have the form of Mastermind's file"

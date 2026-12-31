@@ -25,9 +25,9 @@
 
 ## Pretrained models
 
-The first model, [**Hog 2.6 Specialist v0.1**](checkpoints/2_6hog_expert/hog26-specialist-v0.1.pt), is the best version of the training so far, from round 480 of 640. Training is paused for now.
+The current model, [**Hog 2.6 Specialist v0.2**](checkpoints/2_6hog_expert/hog26-specialist-v0.2.pt), is the best version of the training so far, from round 700 of 786.
 
-**Hog 2.6 Specialist is a model for one deck. Playing Hog 2.6, it does better than Mastermind v1, the model it starts from: 62.2% against 40.0% in the same 2,048 battles.** It is about even with the two strongest opponents, not ahead of them yet.
+**Hog 2.6 Specialist is a model for one deck. Playing Hog 2.6, v0.2 won 55.2% of its exam against Mastermind v1, Ss-babaaini and CRYPtonite v0.6. In the same 1,536 battles v0.1 won 49.7%.** It is ahead of the first two, but not of CRYPtonite v0.6.
 
 The [training history](docs/training_history.md) covers how the model is trained and evaluated.
 
@@ -42,7 +42,7 @@ Choose **Hog 2.6 Specialist** for Hog Cycle, or [Mastermind v1](https://github.c
 - **Runs on modest GPUs.** 768 battles at a time in 6 GB, with BF16, or FP16 on cards such as the T4.
 - **Only what a player can see.** The other side's elixir and hand are not in the input.
 
-**1 deck · 1 included checkpoint · 45 ladder decks to face · 19.4M parameters · 768 battles at a time**
+**1 deck · 2 included checkpoints · 45 ladder decks to face · 19.4M parameters · 768 battles at a time**
 
 See the [deck data](hog26/data/README.md) for the decks and how often they are met.
 
@@ -98,7 +98,7 @@ Started again, it goes on from the last round. The [training guide](docs/trainin
 To compare the included model with Mastermind on the same battles:
 
 ```powershell
-.\.venv\Scripts\python.exe -m hog26.evaluate checkpoints/2_6hog_expert/hog26-specialist-v0.1.pt Mastermind --games 256
+.\.venv\Scripts\python.exe -m hog26.evaluate checkpoints/2_6hog_expert/hog26-specialist-v0.2.pt Mastermind --games 256
 ```
 
 Use `--against` for the opponents, `--level` for the card level, and `--seed` for the battles. See [model evaluation](checkpoints/README.md#evaluation) for how to read the results. To play a model in TowerBench, use the [TowerBench bot](docs/towerbench_bot.md).

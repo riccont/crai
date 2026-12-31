@@ -2,21 +2,21 @@
 
 [Home](../README.md) · [Models](../checkpoints/README.md) · [Training commands](training.md)
 
-CRAI has one model of its own: **Hog 2.6 Specialist**. The first version, **v0.1**, is the best one so far, from round 480, and training goes on. It starts from Mastermind v1, a strong model for every deck, and learns to play one deck better by meeting strong opponents.
+CRAI has one model of its own: **Hog 2.6 Specialist**. The current version, **v0.2**, comes from round 700; the first, v0.1, from round 480. It starts from Mastermind v1, a strong model for every deck, and learns to play one deck better by meeting strong opponents.
 
 ## The models
 
 | Model | Character | Role |
 | --- | --- | --- |
 | **[Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1)** | Strong with every deck | Starting point and opponent |
-| **[Hog 2.6 Specialist v0.1](../checkpoints/2_6hog_expert/hog26-specialist-v0.1.pt)** | Plays Hog 2.6 only | The model of this project |
+| **[Hog 2.6 Specialist v0.2](../checkpoints/2_6hog_expert/hog26-specialist-v0.2.pt)** | Plays Hog 2.6 only | The model of this project |
 | **Ss-babaaini** | Strong with every deck | Opponent |
 | **[GolemSmash v3](https://huggingface.co/willyy5/GolemSmash)** | The weakest of the opponents | Opponent |
 | **[CRYPtonite v0.6](https://huggingface.co/crip-torium/CRYPtonite)** | Trained from zero, unlike the others | New opponent, met after v0.1 |
 
 ```mermaid
 flowchart TD
-    M[Mastermind v1] -->|Initialize weights| H[Hog 2.6 Specialist v0.1]
+    M[Mastermind v1] -->|Initialize weights| H[Hog 2.6 Specialist]
     M -.->|Frozen opponent| H
     S[Ss-babaaini] -.->|Frozen opponent| H
     G[GolemSmash v3] -.->|Frozen opponent| H
@@ -46,7 +46,7 @@ change. Its learning rate then grows over 20 more rounds. Only the result of the
 
 Half of the battles are against the model itself or one of its older versions. In the other half, up to round 493, it met Mastermind v1 and Ss-babaaini in 20% of the battles each, and GolemSmash v3 in 10%. The ladder's twenty decks of that time are on the other side.
 
-Every 80 rounds an exam compares the model with its best version on the same battles. Five of the eight made it the new best; at rounds 240, 560 and 640 it did not improve, and the older version stayed.
+Every 80 rounds, and every 70 from round 641, an exam compares the model with its best version on the same battles. Up to round 640, five of the eight made it the new best; at rounds 240, 560 and 640 it did not improve, and the older version stayed.
 
 ## 4. Make the weakest opponent rarer
 
@@ -58,7 +58,7 @@ CRYPtonite v0.6 came out on 30 December 2026. Version 0.5 leads TowerBench's gen
 
 ## 6. More decks to face
 
-On 30 December 2026 TowerBench went from 20 to 45 decks. The next training uses all 45. Every result in the next section is with the older 20, so the first exam with the new decks starts by examining v0.1 again. In that exam CRYPtonite v0.6 takes the place of GolemSmash v3, the weakest of the three.
+On 30 December 2026 TowerBench went from 20 to 45 decks. From round 641 the training uses all 45, and the exam too, so v0.1 sat it again. In that exam CRYPtonite v0.6 takes the place of GolemSmash v3, the weakest of the three.
 
 Before going on, CRYPtonite v0.5 was tried as another place to start. Both models played Hog 2.6 in the same 192 battles against each opponent, with the new decks:
 
@@ -72,6 +72,29 @@ CRYPtonite v0.5 was not trained for this deck, but v0.1 was ahead against all th
 
 ## Results and practical play
 
+### With the ladder's 45 decks
+
+| Round | Battles | vs Mastermind | vs Ss-babaaini | vs CRYPtonite v0.6 | All | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| 480 (v0.1) | 1,536 | | | | 49.7% | start |
+| **700 (v0.2)** | 1,536 | **57.4%** | **58.7%** | **49.6%** | **55.2%** | best |
+| 770 | 1,536 | 54.1% | 58.0% | 52.3% | 54.8% | kept |
+
+v0.2 did 5.5 ± 2.9 points better than v0.1 in the same battles, more than the margin. Round 770 did 0.4 ± 2.8 points worse than v0.2, which is even. The exam kept only the total of v0.1.
+
+The same 192 battles against each opponent as in the comparison above, which are not the exam's:
+
+| Opponent | v0.1 | v0.2 |
+| --- | --- | --- |
+| Mastermind v1 | 52.6% | **54.7%** |
+| Ss-babaaini | 51.6% | **59.4%** |
+| CRYPtonite v0.6 | 44.8% | 43.8% |
+| **All** | 49.7% | **52.6%** |
+
+The margin of each row is about 8 points, so they only say that v0.2 is not worse. Against CRYPtonite v0.6 there is no gain here.
+
+### With the older 20 decks
+
 | Round | Battles | vs Mastermind | vs Ss-babaaini | vs GolemSmash v3 | All | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
 | 0 (Mastermind v1) | 2,048 | 30.4% | 37.6% | 52.0% | 40.0% | start |
@@ -84,7 +107,7 @@ CRYPtonite v0.5 was not trained for this deck, but v0.1 was ahead against all th
 | 560 | 1,024 | 48.2% | 42.7% | 86.6% | 59.1% | kept |
 | 640 | 2,048 | 49.7% | 52.5% | 82.8% | 61.6% | kept |
 
-Rounds 240 and 560 sat only the first half of the battles, so their numbers do not compare directly with the others. Round 480 beat round 400 by 1.5 ± 2.4 points, less than the margin. In the battles they share, round 560 did 2.0 ± 3.3 points worse than round 480. Round 640 did 0.6 ± 2.4 points worse, which is even: it won a little more against the two strongest opponents and less against GolemSmash v3. Training is paused there.
+Rounds 240 and 560 sat only the first half of the battles, so their numbers do not compare directly with the others. Round 480 beat round 400 by 1.5 ± 2.4 points, less than the margin. In the battles they share, round 560 did 2.0 ± 3.3 points worse than round 480. Round 640 did 0.6 ± 2.4 points worse, which is even: it won a little more against the two strongest opponents and less against GolemSmash v3.
 
 Compared with the model it starts from, on the same 2,048 battles, v0.1:
 
@@ -99,8 +122,8 @@ The gain is larger than the margin against every opponent. A good part of it com
 
 These results have limits:
 
-- **It is about even, not ahead,** against the two strongest opponents.
-- **It trained against these same opponents.** A model it has never met is not tried yet.
+- **It is not ahead of CRYPtonite v0.6:** 49.6% in the exam, 43.8% in the other battles.
+- **It trained against these same opponents.** v0.2 has not met a model that was not in its training.
 - **Level 11 is not tried yet.** [TowerBench](https://ofthevalley.cc/towerbench/), a public ranking on the same simulator, plays at that level.
 - **Results come from a simulator.** They say nothing about live players.
 - **One deck.** With any other, use the model it starts from.
