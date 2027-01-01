@@ -2,14 +2,14 @@
 
 [Home](../README.md) · [Models](../checkpoints/README.md) · [Training commands](training.md)
 
-CRAI has one model of its own: **Hog 2.6 Specialist**. The current version, **v0.2**, comes from round 700; the first, v0.1, from round 480. It starts from Mastermind v1, a strong model for every deck, and learns to play one deck better by meeting strong opponents.
+CRAI has one model of its own: **Hog 2.6 Specialist**. The current version, **v0.3**, comes from round 1030; v0.2 from round 700, and v0.1 from round 480. It starts from Mastermind v1, a strong model for every deck, and learns to play one deck better by meeting strong opponents.
 
 ## The models
 
 | Model | Character | Role |
 | --- | --- | --- |
 | **[Mastermind v1](https://github.com/Mr-Badass2/mastermind-v1)** | Strong with every deck | Starting point and opponent |
-| **[Hog 2.6 Specialist v0.2](../checkpoints/2_6hog_expert/hog26-specialist-v0.2.pt)** | Plays Hog 2.6 only | The model of this project |
+| **[Hog 2.6 Specialist v0.3](../checkpoints/2_6hog_expert/hog26-specialist-v0.3.pt)** | Plays Hog 2.6 only | The model of this project |
 | **[Ss-babaaini](https://github.com/Ssbban/CR_Ss-bban)** | Strong with every deck | Opponent |
 | **[GolemSmash v3](https://huggingface.co/willyy5/GolemSmash)** | The weakest of the opponents | Opponent |
 | **[CRYPtonite v0.6](https://huggingface.co/crip-torium/CRYPtonite)** | Trained from zero, unlike the others | New opponent, met after v0.1 |
@@ -84,7 +84,7 @@ On 31 December 2026 the author of TowerBench noticed that v0.1 and v0.2 hardly p
 
 The model had learned to let the other side play first: against Ss-babaaini and CRYPtonite v0.6 it never opened. That is a fair choice, but when both sides wait nobody plays. Round 80 did not do it, round 300 did. Only the result was rewarded, so waiting was free, and the exam looked only at who won.
 
-From round 818 a moment with a full elixir bar costs a little, and with a full bar the model is pulled towards the moments when the original Mastermind would play. The exam refuses a version that waits against itself. In a short trial the bar was full 2% of the time against itself, from nearly always. How strong the model is after this change is not known yet: **v0.1 and v0.2 still wait.**
+From round 818 a moment with a full elixir bar costs a little, and with a full bar the model is pulled towards the moments when the original Mastermind would play. The exam refuses a version that waits against itself. Against itself the bar was full 96% of the time at round 819, and from round 823 on it stayed under 6%. At round 1030 somebody plays in the first 30 seconds of all its 64 battles against itself, where v0.2 never does. This is v0.3, and it did not get weaker: see the results below. **v0.1 and v0.2 still wait.**
 
 ## Results and practical play
 
@@ -93,8 +93,11 @@ From round 818 a moment with a full elixir bar costs a little, and with a full b
 | Round | Battles | vs Mastermind | vs Ss-babaaini | vs CRYPtonite v0.6 | All | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
 | 480 (v0.1) | 1,536 | | | | 49.7% | start |
-| **700 (v0.2)** | 1,536 | **57.4%** | **58.7%** | **49.6%** | **55.2%** | best |
+| 700 (v0.2) | 1,536 | 57.4% | 58.7% | 49.6% | 55.2% | best |
 | 770 | 1,536 | 54.1% | 58.0% | 52.3% | 54.8% | kept |
+| **1030 (v0.3)** | 1,536 | **58.2%** | **59.6%** | **53.1%** | **57.0%** | best |
+
+v0.3 did 1.7 ± 2.8 points better than v0.2 in the same battles. That is less than the margin: it may be a little stronger, and it is not clearly weaker. What surely changed is that it no longer waits.
 
 v0.2 did 5.5 ± 2.9 points better than v0.1 in the same battles, more than the margin. Round 770 did 0.4 ± 2.8 points worse than v0.2, which is even. The exam kept only the total of v0.1.
 
@@ -138,9 +141,8 @@ The gain is larger than the margin against every opponent. A good part of it com
 
 These results have limits:
 
-- **It is not ahead of CRYPtonite v0.6:** 49.6% in the exam, 43.8% in the other battles.
-- **It trained against these same opponents.** v0.2 has not met a model that was not in its training.
-- **It waits for the other side to play first.** Against a model that also waits, the battle is decided in the last seconds.
+- **It is not clearly ahead of CRYPtonite v0.6:** 53.1% in 512 battles, with a margin of about 4 points.
+- **It trained against these same opponents.** v0.3 has not met a model that was not in its training.
 - **These exams are at level 16.** [TowerBench](https://ofthevalley.cc/towerbench/), a public ranking on the same simulator, plays at level 11.
 - **Results come from a simulator.** They say nothing about live players.
 - **One deck.** With any other, use the model it starts from.

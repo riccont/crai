@@ -7,7 +7,7 @@
 ## Choose the version
 
 ```powershell
-$env:HOG26_MODEL = "checkpoints/2_6hog_expert/hog26-specialist-v0.2.pt"
+$env:HOG26_MODEL = "checkpoints/2_6hog_expert/hog26-specialist-v0.3.pt"
 $env:JAVA_HOME = "<the Java 21 folder>"
 $env:PYTHONPATH = ".;<crforge>/python"
 ```
@@ -21,7 +21,7 @@ Without `HOG26_MODEL`, the bot plays Mastermind v1.
   --install <crforge>/env/build/install/env --tables <card tables>
 ```
 
-It plays two battles and looks for illegal moves, crashes, slow answers, and use of hidden information. Hog 2.6 Specialist v0.2 passes it, with one warning: in those two battles it never used the Hero Musketeer's ability.
+It plays two battles and looks for illegal moves, crashes, slow answers, and use of hidden information. Hog 2.6 Specialist v0.3 passes it with no warning.
 
 ## A local evaluation
 

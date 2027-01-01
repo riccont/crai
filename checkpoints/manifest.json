@@ -12,6 +12,12 @@
       "round": 700,
       "sha256": "69f9756b678d44cf72a3837066a34dc6b5bad11fbbf70920a05646a6f8adc7fb",
       "bytes": 77484367
+    },
+    {
+      "path": "2_6hog_expert/hog26-specialist-v0.3.pt",
+      "round": 1030,
+      "sha256": "8b242bfe3d10738cd6857e419518dfe8678dd2ccb0ed8a2461586aa24d275ab4",
+      "bytes": 77484367
     }
   ]
 }

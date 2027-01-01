@@ -19,3 +19,4 @@ __pycache__/
 # Published models, listed in checkpoints/manifest.json
 !/checkpoints/2_6hog_expert/hog26-specialist-v0.1.pt
 !/checkpoints/2_6hog_expert/hog26-specialist-v0.2.pt
+!/checkpoints/2_6hog_expert/hog26-specialist-v0.3.pt
