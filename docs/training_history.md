@@ -86,6 +86,17 @@ The model had learned to let the other side play first: against Ss-babaaini and 
 
 From round 818 a moment with a full elixir bar costs a little, and with a full bar the model is pulled towards the moments when the original Mastermind would play. The exam refuses a version that waits against itself. Against itself the bar was full 96% of the time at round 819, and from round 823 on it stayed under 6%. At round 1030 somebody plays in the first 30 seconds of all its 64 battles against itself, where v0.2 never does. This is v0.3, and it did not get weaker: see the results below. **v0.1 and v0.2 still wait.**
 
+## 8. Keep the first versions as opponents
+
+On 1 January 2027 the author of TowerBench found that v0.3 lost to v0.1 when both play Hog 2.6, 24.5 to 35.5. It was not luck. We played 512 battles of each, at level 11:
+
+| v0.3 against, both with Hog 2.6 | Won |
+| --- | --- |
+| v0.1 | 43.8% ± 4.3 |
+| v0.2 | 52.9% ± 4.3 |
+
+In training the opponents play the ladder's 45 decks, so the model seldom meets its own deck. The older versions it met were only the last ten. That is our guess at the reason, not something we have shown. From round 1050 v0.1 and v0.2 are opponents in 6% of the battles, always with Hog 2.6. Whether this helps is not known yet.
+
 ## Results and practical play
 
 ### With the ladder's 45 decks
@@ -141,6 +152,7 @@ The gain is larger than the margin against every opponent. A good part of it com
 
 These results have limits:
 
+- **It loses to v0.1 when both play Hog 2.6:** 43.8% in 512 battles.
 - **It is not clearly ahead of CRYPtonite v0.6:** 53.1% in 512 battles, with a margin of about 4 points.
 - **It trained against these same opponents.** v0.3 has not met a model that was not in its training.
 - **These exams are at level 16.** [TowerBench](https://ofthevalley.cc/towerbench/), a public ranking on the same simulator, plays at level 11.

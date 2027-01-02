@@ -24,15 +24,15 @@ WIDE = ("role", "identity", "buff_ids", "nums")        # the inputs with a place
 
 class Battles:
     """The learner on one side with Hog 2.6, on the other a model and a deck that stay with each place: half the decks as often
-    as the ladder meets them, half all alike, so that none is forgotten. The first rival is the learner itself, asked together with
-    it; the one named Mastermind also looks at the learner's first battles, to say what the original would do."""
+    as the ladder meets them, half all alike, so that none is forgotten; the rival named Old plays Hog 2.6 too. The first rival is
+    the learner itself, asked together with it; the one named Mastermind also looks at the learner's first battles, to say what the original would do."""
 
     def __init__(self, count: int, net, critic, how: dict, rivals: list, shares: list[float], decks, weights, seed: int, threads: int, level: int, watched: int = 0):
         rng = np.random.default_rng(seed)
         spread = lambda p: rng.permutation(np.repeat(np.arange(len(p)), np.diff(np.round(np.r_[0, np.cumsum(p)] * count).astype(int))))
         self.v, self.e, self.side = simulator(count, threads, level), np.arange(count), np.arange(count) % 2
         self.deck, self.rival = spread(.5 * weights + .5 / len(decks)), spread(shares)
-        a, b = [HOG] * count, [decks[k] for k in self.deck]
+        a, b = [HOG] * count, [HOG if rivals[r].name == "Old" else decks[k] for k, r in zip(self.deck, self.rival)]
         start(self.v, [x if s == 0 else y for x, y, s in zip(a, b, self.side)], [y if s == 0 else x for x, y, s in zip(a, b, self.side)], rng.integers(1, 2 ** 31 - 1, count))
         at = [np.flatnonzero(self.rival == k) for k in range(len(rivals))]
         self.own = at[0]
@@ -340,6 +340,10 @@ def main() -> None:
     players = family()[1]
     past = Mastermind(name="Past")
     rivals, shares = [Mastermind(net, "Self"), past, Mastermind(), players["Ss"], players["v3"], Cryptonite()], [.3, .1, .2, .2, .02, .18]
+    ours = sorted(run.glob("rival_*.pt"))                     # versions that never leave, such as the published ones: they play Hog 2.6, the only deck they know
+    if ours:
+        old = Mastermind(name="Old")
+        rivals, shares = [*rivals, old], [.28, .08, .19, .19, .02, .18, .06]
     exam = Exam(run, [rivals[2], rivals[3], rivals[5]], decks, weights, args.battles, args.threads, args.level)
     how = dict(gate=1., card=args.temperature, tile=args.temperature, top=1.)
     groups = [Battles(args.games // gpus.WORLD, net, critic, how, rivals, shares, decks, weights, 1000 * (g + 1) + done + 500009 * gpus.RANK, args.threads, args.level, args.watched // gpus.WORLD) for g in range(args.groups)]
@@ -350,6 +354,8 @@ def main() -> None:
             older = sorted(run.glob("round_*.pt"))[-10:]
             if older:
                 past.net.load_state_dict(torch.load(rng.choice(older), map_location="cuda", weights_only=True)["state_dict"])
+            if ours:
+                old.net.load_state_dict(torch.load(ours[(done // args.past + gpus.RANK) % len(ours)], map_location="cuda", weights_only=True)["state_dict"])
         t0, only_critic = time.time(), done < args.warm
         torch.cuda.reset_peak_memory_stats()
         opt.param_groups[0]["lr"], opt.param_groups[1]["lr"] = 0. if only_critic else scale * args.lr * min(1., (done - args.warm + 1) / args.slow), args.critic

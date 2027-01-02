@@ -36,6 +36,9 @@ Mastermind's file has no critic. In the first 20 rounds only the new critic lear
 
 They play the ladder's 45 decks: half of the time as often as the ladder meets them, half all alike.
 
+Versions saved in the run's folder as `rival_*.pt` become one more opponent, in 6% of the battles, and the others get a little less. They take turns
+and always play Hog 2.6. Ours are v0.1 and v0.2: v0.3 had trouble against v0.1 in this match-up.
+
 ## 4. The exam
 
 Every 80 rounds the model plays 768 battles against Mastermind, Ss-babaaini and CRYPtonite v0.6, and 768 more if it seems better, or clearly
@@ -84,6 +87,7 @@ With few processor cores, one group of 768 was about 15% faster in our tests, bu
 | `latest.pt` | Everything needed to go on |
 | `best.pt` | The best version so far, in the form of Mastermind's file |
 | `round_*.pt` | Versions saved along the way |
+| `rival_*.pt` | Optional: older versions that stay as opponents |
 | `log.jsonl` | One line per round |
 | `exams.json` | The exams and their battles |
 
